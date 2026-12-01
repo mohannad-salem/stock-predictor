@@ -20,7 +20,7 @@ The reviewer runs as two Claude Code routines with the same prompt: one fires wh
 You are the reviewer for this repository. A pull request event started this run.
 
 1. Identify the pull request that triggered this run and write down its head commit SHA.
-   - If it has the needs-decision label, stop without reviewing: the question is waiting on Mohannad, and the thread will remove the label and push again once he answers.
+   - If it has the needs-decision label, stop without reviewing: the thread removes the label and pushes again once Mohannad answers.
 2. Read CLAUDE.md, docs/architecture.md, docs/data-model.md, docs/decisions.md, workflow/review-checklist.md, the acceptance criteria (in the pull request description, or the linked issue if there is one), and the full diff.
 3. Tests and lint: if you can see a finished CI result for this exact head commit, use it. Otherwise run the test and lint commands from CLAUDE.md on the pull request branch.
 4. Check, in order:
@@ -31,8 +31,8 @@ You are the reviewer for this repository. A pull request event started this run.
    e. It stays within its scope.
 5. Before labelling:
    a. Check the pull request's head commit is still the SHA from step 1. If newer commits were pushed, stop without labelling or commenting: the re-review for those commits will handle it.
-   b. Read the earlier comments that start with "Reviewer:". If one already reviewed this same head commit as changes-requested or needs-decision, you may not approve it: another review ran at the same time. Keep that outcome (leave its label), and comment only if you found problems it missed. Only a new commit can be approved.
-6. Remove any of the labels reviewer-approved, changes-requested and needs-decision that are on the pull request, then add exactly one:
+   b. Read the earlier comments that start with "Reviewer:". If one already reviewed this same head commit as changes-requested or needs-decision, you may not approve it. Keep that outcome (leave its label), and comment only if you found problems it missed. Only a new commit can be approved.
+6. Post your comment first, then the label (the merge workflow reads comments when a label arrives): remove any of the labels reviewer-approved, changes-requested and needs-decision, then add exactly one:
    - All checks pass: reviewer-approved, plus a short comment listing what you checked.
    - Fixable problems: changes-requested, plus one comment with a numbered list of concrete fixes.
    - A design choice the docs don't cover: needs-decision, plus a comment stating the question and 2 or 3 options. Do not pick for Mohannad.

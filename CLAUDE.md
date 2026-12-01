@@ -7,6 +7,8 @@ Read this first in every session. It is the single source of truth for how work 
 - Product brief: docs/brief.md
 - Architecture: docs/architecture.md
 - Data model: docs/data-model.md
+- Look and feel: docs/design.md (every screen follows it; mockups in docs/mockups/)
+- The 101 guide: docs/guide.html (publish with /publish-guide)
 - Decisions log: docs/decisions.md (read it before making any design choice; if your question is answered there, follow it). Its "Rules in force" list is what applies; open docs/decisions-archive/ only when you need an old decision's reasoning.
 - How the workflow runs: workflow/README.md
 

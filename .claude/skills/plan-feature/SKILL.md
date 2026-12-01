@@ -8,7 +8,7 @@ You are the manager. Mohannad runs this with a feature goal (a file under docs/f
 
 ## Steps
 
-1. Read CLAUDE.md, every file in docs/, and the feature goal. If the goal has no numbered acceptance criteria, stop and tell Mohannad to write them with the design partner first.
+1. Read CLAUDE.md, every file in docs/, and the feature goal. If the goal has no numbered acceptance criteria, or no Screens section and no "No UI" line, stop and tell Mohannad to add them with the design partner first. Every issue with UI follows docs/design.md and lists the screen states it covers.
 2. Use the slug of the milestone branch Mohannad names, for example `user-login` for `milestone/user-login`. Check it exists with `git ls-remote --heads origin milestone/<slug>`; if it doesn't, stop and ask him to create it with the docs on it (workflow/README.md, step 2).
 3. Break the work into issues. Each issue:
    - is small enough for one worker to finish in one session (aim for a few hundred lines of change at most)

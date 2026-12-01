@@ -10,6 +10,7 @@ Used by the reviewer routine and by Mohannad at milestone review.
 - [ ] Follows docs/architecture.md and docs/data-model.md
 - [ ] Respects every entry in docs/decisions.md
 - [ ] Stays within the issue's scope
+- [ ] Screens follow docs/design.md and handle every state the feature lists
 - [ ] No secrets, keys or passwords in the code
 - [ ] No co-author or "generated with" lines in commits
 
@@ -21,6 +22,8 @@ Shortcut: `/finish-milestone <slug>` in an ordinary `claude` session runs these 
 - [ ] The latest CI run on `milestone/<slug>` passed (it runs after every merge into the branch, so it tests the combined code)
 - [ ] Demo works on the milestone branch: run it for real and click through the screens with a written script; check the database too. Do not skip this, tests alone have missed a crash on first start
 - [ ] Skim changes under `.github/`, auth code and the example env file (no real secrets)
+- [ ] Look at every changed screen in light and dark, and at phone width: it matches docs/design.md and looks good
+- [ ] docs/guide.html (the 101 guide) is updated for this milestone, then `/publish-guide`
 - [ ] Say plainly in the pull request body anything you did not test by hand
 - [ ] Read the list of design decisions made during the milestone, then have the design partner archive them ("milestone close"), so docs/decisions.md keeps only one-line rules
 - [ ] Open a pull request from `milestone/<slug>` into main and check that `test` and `authorship` pass

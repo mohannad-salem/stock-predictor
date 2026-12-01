@@ -7,6 +7,19 @@ name: CI
 # gated on github.event_name == 'push' never runs for them. After each merge the merge workflow
 # starts this workflow with workflow_dispatch instead; include that event in the deploy job's
 # if: when every merge should deploy (for example to staging).
+#
+# The steps mirror the commands in CLAUDE.md. What the app code must provide for them to work
+# (the first ticket of milestone prediction-loop, the scaffold, sets this up):
+#   - pyproject.toml and uv.lock at the repo root (uv sync --locked fails if the lock is stale).
+#   - .env.example works unchanged for CI and for running tests on the host: one unquoted
+#     KEY=value per line, DATABASE_URL points at the compose "db" service on localhost:5432,
+#     the Alpaca keys are left empty (an empty value means "not set"), and no real secret.
+#   - docker-compose.yml has a "db" service (PostgreSQL) with a healthcheck, plus "web" and
+#     "worker". Inside compose they reach the database at host "db" (set in the compose file).
+#     "web" is published on port 8000 and serves /health, which returns JSON with overdue_count.
+#   - No one-off services that exit, so `docker compose up --wait` can succeed.
+# Until the scaffold is merged, this workflow fails on the milestone branch. That is expected.
+# CI never has an Alpaca key, and no test may need one (D-023).
 
 on:
   pull_request:
@@ -16,28 +29,61 @@ on:
   # so the combined code of all merged pull requests is tested.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      # TODO: replace the placeholder BEFORE the first threads start (SETUP.md, section 7, step 3).
-      # 1. Install, lint, type check (if the language has one) and test, using the same commands
-      #    as CLAUDE.md.
-      # 2. If the app has a database, run the database tests against a real one (a service
-      #    container, or the database tool's local mode), so access rules and migrations are tested.
-      # 3. Start the app for real and check it answers. Tests use fakes, so a setup that was
-      #    never started can pass every test and still crash on first run. For example:
-      #
-      #      - name: Start the app
-      #        run: docker compose up -d --build --wait
-      #      - name: Check it answers
-      #        run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8000/health
-      #      - name: Logs and stop
-      #        if: always()
-      #        run: docker compose logs && docker compose down -v
-      #
-      # Until then this job passes (with a warning) so the workflow can be tested end to end.
-      - name: Placeholder
-        run: echo "::warning::CI is still the placeholder and tests nothing. Replace it before the first threads start."
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Settings from .env.example (no secrets, no Alpaca key)
+        run: |
+          cp .env.example .env
+          grep -E '^[A-Z0-9_]+=' .env.example >> "$GITHUB_ENV"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src
+
+      - name: Start the database
+        run: docker compose up -d --wait db
+
+      - name: Database migrations
+        run: uv run alembic upgrade head
+
+      - name: Test
+        run: uv run pytest
+
+      # Tests use fakes, so a setup that was never started can pass every test and still
+      # crash on first run. Start the real stack and check it answers.
+      - name: Start the app
+        run: docker compose up -d --build --wait
+
+      - name: Check it answers
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors \
+            http://localhost:8000/health -o health.json
+          cat health.json
+          jq -e 'has("overdue_count")' health.json
+
+      - name: Logs and stop
+        if: always()
+        run: |
+          docker compose logs || true
+          docker compose down -v || true

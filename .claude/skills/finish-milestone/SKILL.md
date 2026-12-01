@@ -44,11 +44,13 @@ Run every check, even after a failure, then report them all together as a list m
 9. **Protection on main:** `gh api "repos/{owner}/{repo}/rules/branches/main" --jq '[.[].type] | join(" ")'` includes `pull_request`, `non_fast_forward` and `required_status_checks`, and `gh api "repos/{owner}/{repo}/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | join(" ")'` includes both `test` and `authorship`. FAIL if anything is missing: the pull request could then be merged without those checks. Point him to SETUP.md, section 3.
 10. **Decisions archived:** on `$M`, `docs/decisions.md` should have no full entries left under "Full entries for the current milestone" (the format example inside the code block doesn't count). If some are left, mark CHECK and suggest a design session first: `powershell -ExecutionPolicy Bypass -File design.ps1`, then "milestone close for <slug>". He commits and pushes the docs to the milestone branch, waits for CI, then runs this skill again.
 
+11. **The 101 guide:** `docs/guide.html` exists on `$M` without `TODO` (FAIL otherwise) and changed in this milestone (`git diff --name-only origin/main...$M -- docs/guide.html`). If it didn't change, mark CHECK and suggest the design partner's milestone close, which updates it. Remind him to run `/publish-guide` after merging, so the page matches.
+
 ## 2. Hand-test
 
 Ask whether he has hand-tested the milestone (run the app for real, click through it, check the stored data). Tests use fakes; a setup that was never started has passed every test and still crashed before.
 
-- If not yet: read the feature doc(s) changed in this milestone (`git diff --name-only origin/main...$M -- docs/features/`) and write a numbered click-through script from the acceptance criteria, each step with its expected result. Remind him to stop the app afterwards. Then wait until he reports back.
+- If not yet: read the feature doc(s) changed in this milestone (`git diff --name-only origin/main...$M -- docs/features/`) and write a numbered click-through script from the acceptance criteria, each step with its expected result, plus a look pass: each changed screen in light and dark and at phone width, against docs/design.md. Remind him to stop the app afterwards. Then wait until he reports back.
 - Ask which criteria he tested by hand and which he didn't. Both go in the pull request body.
 
 Do not write the body until every check is PASS or he has explicitly accepted each FAIL and CHECK.
@@ -68,6 +70,7 @@ Do not write the body until every check is PASS or he has explicitly accepted ea
    ```
 4. Then remind him, as a short numbered list:
    1. Wait until `test` and `authorship` both pass (`gh pr checks`). The PR shows BLOCKED until then.
+   1b. Optional second opinion: if the Codex GitHub app is installed on this repo (read and comment access only), comment `@codex review` on the PR. Its comments are advice, not a gate: read them during the hand-test, fix real problems with a small PR into `milestone/<slug>` (then CI runs again), and ignore the rest.
    2. Merge with **Squash and merge**, title as the message. **Before confirming, read the message box and delete any `Co-authored-by` line.**
    3. Afterwards, check main: `git fetch` then `git log origin/main --format="%h %an <%ae> | %(trailers:key=Co-authored-by)"` shows only him, with nothing after the `|`.
    4. Clean up: `git fetch --prune`, then `git branch -D` the local branches marked `[gone]` (`git branch -vv` shows them).
