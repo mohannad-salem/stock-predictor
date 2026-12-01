@@ -1,0 +1,112 @@
+<title>TODO App 101</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<!--
+  The project's 101 guide: a one-page crash course, built like the Workflow Kit Field Guide.
+  The design partner fills every TODO in the project design session and updates the page at
+  every milestone close. Plain words, no jargon without a one-line explanation.
+  Use the app's own colours and fonts from docs/design.md in the :root tokens below (keep the
+  token names, and set both light and dark values). Publish it with /publish-guide.
+-->
+<style>
+:root { --bg:#f3f5f7; --panel:#fff; --ink:#15212c; --muted:#5a6875; --line:#d9e0e6; --accent:#0d7a72; --soft:#e2f2ef; --warn:#b56a00; --warn-soft:#fbeed9;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f161d; --panel:#16202a; --ink:#e6edf3; --muted:#9aa8b5; --line:#2a3742; --accent:#4cc2b6; --soft:#12302d; --warn:#f0a63a; --warn-soft:#35270f; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#0f161d; --panel:#16202a; --ink:#e6edf3; --muted:#9aa8b5; --line:#2a3742; --accent:#4cc2b6; --soft:#12302d; --warn:#f0a63a; --warn-soft:#35270f; color-scheme:dark }
+body { background:var(--bg); color:var(--ink); font:16px/1.6 var(--body); }
+.wrap { max-width:980px; margin:0 auto; padding-block:2.5rem 4rem; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); }
+h1,h2,h3 { font-family:var(--display); line-height:1.15; text-wrap:balance; margin:0; }
+h1 { font-size:clamp(2rem,5vw,3rem); } h2 { font-size:1.6rem; } h3 { font-size:1.1rem; }
+p { margin:0; max-width:68ch; }
+code { font-family:var(--mono); font-size:.88em; background:var(--soft); padding:.1em .35em; border-radius:4px; }
+section { display:grid; gap:1rem; margin-top:3rem; }
+.eyebrow { font-family:var(--mono); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.lede { font-size:1.15rem; color:var(--muted); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:.75rem; }
+.card { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:.9rem 1rem; display:grid; gap:.3rem; min-width:0; }
+.card .where { font-family:var(--mono); font-size:.75rem; color:var(--muted); overflow-wrap:anywhere; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1rem; overflow-x:auto; }
+pre.mermaid { margin:0 auto; max-width:620px; text-align:center; background:transparent; }
+ol.steps { margin:0; padding-left:1.3rem; display:grid; gap:.4rem; }
+table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:.5rem .6rem; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-family:var(--mono); font-size:.75rem; text-transform:uppercase; color:var(--muted); }
+.status { font-family:var(--mono); font-size:.8rem; padding:.1rem .5rem; border-radius:999px; background:var(--soft); color:var(--accent); white-space:nowrap; }
+.status.next { background:var(--warn-soft); color:var(--warn); }
+#faq-filter { font:inherit; padding:.55rem .75rem; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); width:100%; max-width:420px; }
+details { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.2rem .9rem; }
+summary { cursor:pointer; font-weight:600; padding:.6rem 0; }
+details > div { padding:0 0 .9rem; }
+footer { margin-top:3.5rem; padding-top:1.25rem; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+a { color:var(--accent); } :focus-visible { outline:2px solid var(--warn); outline-offset:2px; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:1rem">
+    <span class="eyebrow">TODO app name · 101 guide</span>
+    <h1>How TODO app name works</h1>
+    <p class="lede">TODO: two sentences. What the app does and who it's for.</p>
+  </header>
+
+  <section><span class="eyebrow">The pieces</span><h2>What it's made of</h2>
+    <!-- One card per main piece (the app screens, the backend, the database, outside services, background jobs). -->
+    <div class="grid">
+      <div class="card"><h3>TODO piece</h3><span class="where">TODO folder or service</span><p>TODO: what it does, in one sentence.</p></div>
+    </div>
+  </section>
+
+  <section><span class="eyebrow">Using it</span><h2>How to use it</h2>
+    <!-- The 3 to 6 main things a user does, in the user's words. -->
+    <ol class="steps"><li>TODO</li></ol>
+  </section>
+
+  <section><span class="eyebrow">Under the hood</span><h2>How it works</h2>
+    <p>TODO: 3 to 5 sentences walking through the diagram.</p>
+    <!-- Top-down Mermaid flowchart of the main pieces and how they talk. Keep labels short; no "<" or HTML tags inside it. -->
+    <div class="panel"><pre class="mermaid">
+flowchart TD
+  U["TODO user"] --> A["TODO app"]
+  A --> B["TODO backend or database"]
+</pre></div>
+  </section>
+
+  <section><span class="eyebrow">Try it</span><h2>Run it yourself</h2>
+    <!-- Commands from CLAUDE.md, each with what it does and what you should see. -->
+    <div class="panel"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody><tr><td><code>TODO</code></td><td>TODO</td></tr></tbody></table></div>
+  </section>
+
+  <section><span class="eyebrow">Find your way</span><h2>Where things live</h2>
+    <div class="panel"><table><thead><tr><th>Folder</th><th>What's in it</th></tr></thead>
+      <tbody><tr><td><code>TODO/</code></td><td>TODO</td></tr></tbody></table></div>
+  </section>
+
+  <section><span class="eyebrow">Jargon</span><h2>Words to know</h2>
+    <!-- 5 to 15 terms this project uses, one line each. -->
+    <div class="panel"><table><tbody><tr><td><strong>TODO term</strong></td><td>TODO meaning, in plain words.</td></tr></tbody></table></div>
+  </section>
+
+  <section><span class="eyebrow">Progress</span><h2>What's done and what's next</h2>
+    <!-- One row per milestone: status "done", "now" or "next". -->
+    <div class="panel"><table><thead><tr><th>Milestone</th><th>What it added</th><th>Status</th></tr></thead>
+      <tbody><tr><td>TODO</td><td>TODO</td><td><span class="status next">next</span></td></tr></tbody></table></div>
+  </section>
+
+  <section><span class="eyebrow">Troubleshooting</span><h2>When something breaks</h2>
+    <input id="faq-filter" type="search" placeholder="Filter, e.g. login, build" autocomplete="off" aria-label="Filter troubleshooting">
+    <div id="faq" style="display:grid;gap:.5rem">
+      <details><summary>TODO problem</summary><div><p>TODO fix.</p></div></details>
+    </div>
+  </section>
+
+  <footer>TODO app name · updated TODO date, after milestone TODO · source: <code>docs/guide.html</code></footer>
+</div>
+
+<script>
+document.getElementById('faq-filter').addEventListener('input', function (e) {
+  var q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#faq details').forEach(function (d) {
+    var hit = !q || d.textContent.toLowerCase().indexOf(q) !== -1;
+    d.hidden = !hit; if (q && hit) d.open = true;
+  });
+});
+</script>
