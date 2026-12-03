@@ -1,0 +1,105 @@
+/* Stock Predictor: the "Instrument" look (docs/design.md, D-042).
+   Shared by every page. Sections: fonts, tokens, base, header, footer, readout and its parts,
+   buttons, states. Sizes are in rem so they grow with the browser's text size (1rem = 16px). */
+
+/* Fonts (D-044): served from this app's own files, never from an outside service. */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url("/static/fonts/archivo-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/static/fonts/dm-mono-latin-400.woff2") format("woff2")}
+@font-face{font-family:"DM Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/static/fonts/dm-mono-latin-500.woff2") format("woff2")}
+
+/* Colour tokens (D-042, D-046: the device's light or dark setting only) */
+:root{
+  --bg:#eeede9; --surface:#f8f7f4; --ink:#141414; --muted:#5c5b56; --line:#cfcdc6;
+  --accent:#a35200; --accent-ink:#ffffff; --error:#a3261c; --error-soft:#f6e2de;
+  --sans:"Archivo",system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"DM Mono",ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111110; --surface:#1a1a18; --ink:#ecebe6; --muted:#a3a29b; --line:#34332f;
+  --accent:#f0a24a; --accent-ink:#141414; --error:#ff9d90; --error-soft:#3a1d19;}}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 .9375rem/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.frame{max-width:73.75rem;margin:0 auto;padding:1.75rem 1.5rem 2rem}
+.lbl-sm{display:flex;gap:.625rem;align-items:baseline;margin:0 0 .75rem;padding:0;font:500 .6875rem/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* Header (same on every page) */
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1rem 2rem;align-items:end;padding-bottom:1.25rem;border-bottom:2px solid var(--ink)}
+.wordmark{font:800 1.875rem/.92 var(--sans);font-stretch:125%;letter-spacing:-.01em;text-transform:uppercase;text-decoration:none}
+.claim{margin:0;max-width:44ch;color:var(--muted);font-size:.9375rem}
+.mkt{display:flex;gap:1.5rem;margin:0}
+.mkt dt{font:500 .6875rem/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mkt dd{margin:.25rem 0 0;font:500 .875rem/1.2 var(--mono);white-space:nowrap}
+
+/* Footer (same on every page, D-019) */
+.foot{margin-top:3rem;padding-top:.875rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:.5rem 1.5rem;flex-wrap:wrap;font-size:.8125rem;color:var(--muted)}
+.foot p{margin:0}
+.foot strong{color:var(--ink)}
+
+.lbl-sm .raw{text-transform:none}
+
+/* Page title */
+.title{padding:1.75rem 0 1.25rem}
+h1{margin:0;font:800 2.125rem/1.05 var(--sans);font-stretch:118%;text-transform:uppercase;letter-spacing:-.01em}
+h1 span{color:var(--muted);font-weight:600}
+.made{margin:.5rem 0 0;font:500 .875rem var(--mono);color:var(--muted)}
+
+/* Readout panel: cells, story, gauge, notice (used by the home and prediction pages) */
+.readout{border:1px solid var(--line);background:var(--surface)}
+.readout.in{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.cells{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.cell{background:var(--surface);padding:1rem 1.25rem 1.125rem;min-width:0}
+.v{font:800 4rem/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;text-transform:uppercase;display:flex;align-items:center;gap:.625rem;min-height:4rem}
+.v svg{width:2.5rem;height:2.5rem;flex:none}
+.v.sm{font:500 1.625rem/1.15 var(--mono);font-stretch:100%;letter-spacing:0;text-transform:none;align-items:flex-end}
+.v.res{font-size:2.75rem}
+.v.res svg{width:2.125rem;height:2.125rem}
+.v.pending{color:var(--muted)}
+.v.wait{font:600 1.25rem/1.25 var(--sans);font-stretch:100%;text-transform:none;letter-spacing:0;color:var(--muted);align-items:flex-end}
+.v.none{color:var(--line)}
+.sub{margin-top:.5rem;font-size:.8125rem;color:var(--muted)}
+.sub b{color:var(--ink);font-weight:600}
+.story{padding:1rem 1.25rem;border-bottom:1px solid var(--line);font-size:1rem}
+.story p{margin:0;max-width:80ch}
+.story p+p{margin-top:.25rem;font:400 .8125rem var(--mono);color:var(--muted)}
+
+/* Gauge: "This call" and "Tested accuracy" against the dashed 50% coin-flip line (D-060) */
+.gauge{padding:1.125rem 1.25rem .375rem}
+.g-row{display:grid;grid-template-columns:10.625rem minmax(0,1fr) 3.5rem;gap:1rem;align-items:center;margin-bottom:.75rem}
+.g-row .k{font:500 .6875rem/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.g-row .n{font:500 1rem var(--mono);text-align:right}
+.g-track{position:relative;height:1.125rem;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 10%);border-bottom:1px solid var(--muted)}
+.g-fill{position:absolute;left:0;bottom:.25rem;height:.625rem;background:var(--ink)}
+.g-coin{position:absolute;left:50%;top:-.375rem;bottom:-.375rem;width:0;border-left:2px dashed var(--ink)}
+.g-axis{display:grid;grid-template-columns:10.625rem minmax(0,1fr) 3.5rem;gap:1rem;margin:-.125rem 0 .5rem}
+.g-axis div{position:relative;height:1rem;font:500 .6875rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.g-axis .c{position:absolute;left:50%;transform:translateX(-50%);color:var(--ink);white-space:nowrap}
+.g-axis .r{position:absolute;right:0}
+
+/* Notice (D-019, D-031, D-060) */
+.r-foot{padding:.875rem 1.25rem 1rem;border-top:1px solid var(--line)}
+.notice{margin:0;font-size:.8125rem;max-width:86ch}
+.notice::before{content:"NOTICE";font:500 .6875rem var(--mono);letter-spacing:.14em;margin-right:.625rem;padding:.125rem .375rem;border:1px solid var(--ink)}
+
+/* Links and buttons */
+.after{display:flex;justify-content:space-between;gap:.75rem 1.5rem;flex-wrap:wrap;align-items:center;margin-top:1.25rem}
+.btn-2{display:inline-flex;align-items:center;gap:.625rem;min-height:2.75rem;padding:0 1rem;border:1px solid var(--ink);background:transparent;color:var(--ink);font:500 .75rem var(--mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.btn-2:hover{background:var(--surface)}
+.checked{font:400 .8125rem var(--mono);color:var(--muted)}
+
+/* Not found and server error pages */
+.gone{margin-top:1.75rem;border:1px solid var(--line);background:var(--surface);padding:1.75rem 1.5rem 1.875rem}
+.gone .code{font:500 .75rem var(--mono);letter-spacing:.14em;color:var(--muted)}
+.gone h1{margin-top:.625rem}
+.gone p{margin:.75rem 0 1.25rem;font-size:1rem;max-width:60ch}
+
+@media (max-width:980px){.top{grid-template-columns:1fr}.mkt{flex-wrap:wrap}.cells{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  h1{font-size:1.625rem}
+  .v{font-size:3rem}.v.res{font-size:2.25rem}
+  .g-row,.g-axis{grid-template-columns:6rem minmax(0,1fr) 2.75rem;gap:.625rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,40 @@
+{# Shared pieces for the readout panel: used by the prediction page and the home page. #}
+
+{# The result mark: always shown next to its word, never alone (docs/design.md). #}
+{% macro mark(state) -%}
+<svg viewBox="0 0 16 16" aria-hidden="true">
+{%- if state == "yes" -%}
+<rect x="1" y="1" width="14" height="14" fill="currentColor"/>
+{%- elif state == "no" -%}
+<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 14 14 2" stroke="currentColor" stroke-width="1.5"/>
+{%- elif state == "nochange" -%}
+<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h8" stroke="currentColor" stroke-width="1.5"/>
+{%- else -%}
+<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro arrow(direction) -%}
+{%- if direction == "up" -%}
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34V8M9 19 20 8l11 11" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+{%- else -%}
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6v26M9 21l11 11 11-11" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# The gauge. `accuracy` is a whole percent, or none when there is no test data (D-060): then the
+   Tested accuracy bar is left out, and the This call bar and the 50% coin-flip line stay. #}
+{% macro gauge(call, accuracy) -%}
+<div class="gauge" aria-hidden="true">
+  <div class="g-row"><span class="k">This call</span><div class="g-track"><span class="g-fill" style="width:{{ call }}%"></span><span class="g-coin"></span></div><span class="n">{{ call }}%</span></div>
+  {% if accuracy is not none -%}
+  <div class="g-row" data-gauge="accuracy"><span class="k">Tested accuracy</span><div class="g-track"><span class="g-fill" style="width:{{ accuracy }}%"></span><span class="g-coin"></span></div><span class="n">{{ accuracy }}%</span></div>
+  {%- endif %}
+  <div class="g-axis"><div></div><div><span>0</span><span class="c">Coin flip 50</span><span class="r">100</span></div><div></div></div>
+</div>
+{%- endmacro %}
+
+{% macro notice(text) -%}
+<p class="notice">{{ text }}</p>
+{%- endmacro %}

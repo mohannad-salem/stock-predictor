@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Stock Predictor{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="frame">
+  <header class="top">
+    <a class="wordmark" href="/">Stock<br>Predictor</a>
+    <p class="claim">Predicts up or down, waits, then shows whether it was right. Always measured against a coin flip.</p>
+    <dl class="mkt" data-market="{{ market.state }}">
+      <div><dt>Market</dt><dd>{{ market.market }}</dd></div>
+      <div><dt>Now</dt><dd>{{ market.now }}</dd></div>
+      <div><dt>Next</dt><dd>{{ market.next }}</dd></div>
+    </dl>
+  </header>
+
+  <main id="main">
+  {% block main %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <p><strong>Not financial advice.</strong> An experiment with a simple model. Don't trade on it.</p>
+    <p><a href="{{ github_url }}">Source code on GitHub</a></p>
+  </footer>
+</div>
+</body>
+</html>

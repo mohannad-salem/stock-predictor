@@ -1,0 +1,43 @@
+{% from "_macros.html" import mark, arrow, gauge, notice %}
+{# The part of /p/<id> that changes: swapped in whole by the 60-second status check (D-047, D-053).
+   While the prediction is pending the wrapper polls; once scored it has no trigger, so it stops. #}
+<div id="prediction-state" data-state="{{ v.state }}"
+  {%- if v.pending %} hx-get="/p/{{ v.id }}/status" hx-trigger="every 60s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
+  <section class="readout in" aria-label="Prediction">
+    <div class="cells">
+      <div class="cell"><div class="lbl-sm">Call</div><div class="v">{{ arrow(v.direction) }}{{ v.direction }}</div></div>
+      <div class="cell"><div class="lbl-sm">Confidence</div><div class="v">{{ v.confidence }}%</div></div>
+      <div class="cell"><div class="lbl-sm">Start price</div>
+        {% if v.start_price %}
+        <div class="v sm">{{ v.start_price }}</div><div class="sub">at {{ v.start_time }}</div>
+        {% else %}
+        <div class="v wait">Start price pending</div><div class="sub">Filled in about 15 minutes after the prediction was made.</div>
+        {% endif %}
+      </div>
+      <div class="cell"><div class="lbl-sm">Result</div>
+        {% if v.pending %}
+        <div class="v res pending">{{ mark("pending") }}Pending</div>
+          {% if v.state == "late" %}
+          <div class="sub">Was due {{ v.due }}. The result is late. It appears as soon as scoring catches up.</div>
+          {% else %}
+          <div class="sub">pending until <b>{{ v.due }}</b></div>
+          {% endif %}
+        {% else %}
+        <div class="v res">{{ mark(v.state) }}{{ v.word }}</div>
+          {% if v.end_price %}<div class="sub">End price <b>{{ v.end_price }}</b> at {{ v.end_time }}</div>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% if v.state in ("yes", "no") %}
+    <div class="story"><p>It said <b>{{ v.direction | upper }}</b>. The price went from {{ v.start_price }} at {{ v.start_time }} to {{ v.end_price }} at {{ v.end_time }}.</p><p>Checked {{ v.checked }}</p></div>
+    {% elif v.state == "nochange" %}
+    <div class="story"><p>The price ended exactly where it started, so this result doesn't count towards accuracy.</p><p>Checked {{ v.checked }}</p></div>
+    {% endif %}
+    {{ gauge(v.confidence, v.accuracy) }}
+    <div class="r-foot">{{ notice(v.notice) }}</div>
+  </section>
+  <div class="after">
+    <a class="btn-2" href="/">Make your own prediction →</a>
+    {% if v.pending %}<span class="checked">This page checks for the result by itself while it's open.</span>{% endif %}
+  </div>
+</div>
