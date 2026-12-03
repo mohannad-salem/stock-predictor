@@ -4,16 +4,28 @@ start price, and enforces the per-IP and global limits. The clock is moved, neve
 # ruff: noqa: F811, F401
 # (`web` is a fixture: imported to register it, then taken as an argument.)
 
+import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, func, select, text
+from sqlalchemy.orm import Session
 
 from stock_predictor.db.tables import Prediction
 from stock_predictor.prices.interface import PriceDataUnavailable
+from stock_predictor.web.app import create_app
 from stock_predictor.web.client_ip import hash_ip
-from tests.web_support import NOW, WebHarness, add_prediction, ensure_stand_in, web
+from stock_predictor.web.pages import get_now, get_price_provider
+from tests.web_support import (
+    NOW,
+    SampleCalendarProvider,
+    WebHarness,
+    add_prediction,
+    ensure_stand_in,
+    web,
+)
 
 FRIDAY_AFTER_CLOSE = datetime(2024, 12, 6, 22, 0, tzinfo=UTC)  # 17:00 ET, market closed
 
@@ -85,7 +97,9 @@ def test_a_stock_not_in_the_list_is_rejected(web: WebHarness) -> None:
     response = _post(web, "ZZZZ", "1h")
     assert response.status_code == 422
     assert response.json()["error"] == "invalid_stock"
-    assert response.json()["message"] == "Choose a stock from the list first."
+    assert response.json()["message"] == (
+        "That timeframe isn't available any more. The choices have been updated."
+    )
     assert _count(web) == 0
 
 
@@ -166,6 +180,9 @@ def test_prices_that_cannot_be_fetched_save_nothing(
     response = _post(web)
     assert response.status_code == 503
     assert response.json()["error"] == "prices_unavailable"
+    assert response.json()["message"] == (
+        "Couldn't reach Stock Predictor. Check your connection and press Predict again."
+    )
     assert _count(web) == 0
 
 

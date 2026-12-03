@@ -50,19 +50,23 @@ router = APIRouter()
 
 WINDOW = timedelta(hours=1)
 
-# Held for the rest of the transaction so two Predicts can't both slip under a limit.
+# Held only for the final count and insert, so two Predicts can't both slip under a limit.
 _LIMIT_LOCK_KEY = 6_102_027
 
+REJECTED = "That timeframe isn't available any more. The choices have been updated."
+
+# The design's server-error text; it has no separate wording for these cases.
+SERVER_ERROR = "Couldn't reach Stock Predictor. Check your connection and press Predict again."
+
 MESSAGES = {
-    "invalid_request": "Choose a stock and a timeframe, then press Predict.",
-    "invalid_stock": "Choose a stock from the list first.",
-    "timeframe_not_allowed": (
-        "That timeframe isn't available any more. The choices have been updated."
-    ),
+    "invalid_request": SERVER_ERROR,
+    # The design's one text for "the server rejected the stock or timeframe" (criterion 13).
+    "invalid_stock": REJECTED,
+    "timeframe_not_allowed": REJECTED,
     "calendar_unavailable": (
         "Can't check market hours right now, so no timeframe can be offered yet."
     ),
-    "prices_unavailable": "Couldn't get prices right now. Try again in a moment.",
+    "prices_unavailable": SERVER_ERROR,
     "busy": "Busy right now: too many predictions this hour. Try again later.",
 }
 
@@ -145,22 +149,28 @@ def _make_prediction(
     if not allowed:
         return _error("timeframe_not_allowed", 409)
 
-    # Criterion 15: the limits, before any price is fetched.
+    # Criterion 15, first look: refuse early, without a lock, so a refused request makes no fetch.
     settings = load_settings()
     ip_hash = hash_ip(client_ip(request, settings.trust_forwarded_ip), settings.ip_hash_salt)
-    session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LIMIT_LOCK_KEY})
-    if _over_limit(session, ip_hash, now, settings):
-        session.rollback()
+    over = _over_limit(session, ip_hash, now, settings)
+    session.commit()  # release the connection before the slow part
+    if over:
         return _error("busy", 429)
 
     # The model's only entry point (D-030, D-040): bars that ended 15+ minutes before `now`.
+    # No transaction lock is held here: the fetch can wait on the Alpaca rate limiter.
     try:
         bars = model.bars_for_prediction(provider, payload.ticker, now)
     except PriceDataUnavailable:
-        session.rollback()
         return _error("prices_unavailable", 503)
     timeframe = payload.timeframe
     output = model.predict(payload.ticker, timeframe, now, bars)
+
+    # Count again under the lock and insert, so concurrent requests can't both slip under.
+    session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LIMIT_LOCK_KEY})
+    if _over_limit(session, ip_hash, now, settings):
+        session.commit()  # nothing written; releases the lock
+        return _error("busy", 429)
 
     # Criterion 14: saved with the start price empty; the worker fills it (D-039).
     prediction = Prediction(
