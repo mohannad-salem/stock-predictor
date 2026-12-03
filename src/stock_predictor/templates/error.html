@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Stock Predictor{% endblock %}
+{% block main %}
+<section class="gone">
+  <div class="code">{{ code }}</div>
+  <h1>{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn-2" href="/">{{ link_text }}</a>
+</section>
+{% endblock %}

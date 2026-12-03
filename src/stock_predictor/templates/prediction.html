@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ v.ticker }} {{ v.timeframe_name }} · Stock Predictor{% endblock %}
+{% block main %}
+<section class="title">
+  <div class="lbl-sm">Prediction · <span class="raw">/p/{{ v.id }}</span></div>
+  <h1>{{ v.ticker }}<span>{% if v.company %} · {{ v.company }}{% endif %} · {{ v.timeframe_name }}</span></h1>
+  <p class="made">Made {{ v.made }}</p>
+</section>
+<div id="prediction-live" aria-live="polite">
+{% include "_prediction_state.html" %}
+</div>
+{% endblock %}
