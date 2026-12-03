@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from stock_predictor.prices.interface import utc_now
-from stock_predictor.web import health, prediction
+from stock_predictor.web import health, predict, prediction
 from stock_predictor.web.pages import STATIC_DIR, Page, get_price_provider
 
 log = logging.getLogger("stock_predictor.web")
@@ -16,6 +16,7 @@ log = logging.getLogger("stock_predictor.web")
 ROUTERS: list[APIRouter] = [
     health.router,
     prediction.router,
+    predict.router,
 ]
 
 
