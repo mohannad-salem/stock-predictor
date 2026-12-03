@@ -2,11 +2,12 @@
 
 The stand-in always says "up", so its accuracy is the share of up results among the windows that
 moved. A window is a start time (any minute of a regular session after the open), the end time
-the timeframe gives (15m, 1h, 4h after the start; 1d, 1w as 24 hours and 7 days; 1mo as one
-calendar month in New York time), a start price (close of the last bar that ended by the start)
-and an end price (close of the last bar that ended by the end time, D-020). Intraday windows must
-end at or before that day's close (D-008, D-025, D-041). A window that ends after the sample's
-last bar is left out, and so are flat results (D-022).
+the timeframe gives, a start price (close of the last bar that ended by the start) and an end
+price (close of the last bar that ended by the end time, D-020). 15m, 1h and 4h are exact elapsed
+time; 1d, 1w and 1mo end at the same New York clock time, one day, 7 days and one calendar month
+later (D-058, D-059, D-061). Intraday windows must end at or before that day's close (D-008,
+D-025, D-041). A window that ends after the sample's last bar is left out, and so are flat
+results (D-022).
 
 This is test-side code on purpose: the migration holds the resulting numbers, and
 `tests/test_model_registration.py` fails if they drift from what this computes.
@@ -41,22 +42,38 @@ class Accuracy:
         return self.ups / self.sample_size if self.sample_size else 0.5
 
 
-def add_one_month(moment: datetime) -> datetime:
+def _same_ny_clock_time(local: datetime) -> datetime:
+    """A New York wall-clock time as UTC. A time that doesn't exist (March) moves forward, and one
+    that happens twice (November) uses the first (D-059)."""
+    utc = local.replace(fold=0).astimezone(UTC)
+    return utc.astimezone(NEW_YORK).astimezone(UTC)
+
+
+def add_days(moment: datetime, days: int) -> datetime:
+    """`days` calendar days later at the same New York clock time (D-058)."""
     local = moment.astimezone(NEW_YORK)
-    month_index = local.month  # next month is month_index + 1
-    year = local.year + month_index // 12
-    month = month_index % 12 + 1
+    return _same_ny_clock_time(
+        (local.replace(tzinfo=None) + timedelta(days=days)).replace(tzinfo=NEW_YORK)
+    )
+
+
+def add_one_month(moment: datetime) -> datetime:
+    """One calendar month later at the same New York clock time; a missing day moves back to the
+    month's last day (D-061)."""
+    local = moment.astimezone(NEW_YORK)
+    year = local.year + local.month // 12
+    month = local.month % 12 + 1
     day = min(local.day, calendar.monthrange(year, month)[1])
-    return local.replace(year=year, month=month, day=day).astimezone(UTC)
+    return _same_ny_clock_time(local.replace(year=year, month=month, day=day))
 
 
 def end_time(timeframe: str, start: datetime) -> datetime:
     if timeframe in _INTRADAY:
         return start + _INTRADAY[timeframe]
     if timeframe == "1d":
-        return start + timedelta(days=1)
+        return add_days(start, 1)
     if timeframe == "1w":
-        return start + timedelta(days=7)
+        return add_days(start, 7)
     return add_one_month(start)
 
 

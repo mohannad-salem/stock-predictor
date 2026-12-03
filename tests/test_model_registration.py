@@ -3,6 +3,7 @@ timeframe, and the stored numbers are the ones the generated sample gives."""
 
 import importlib.util
 import os
+from datetime import UTC, datetime
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -14,7 +15,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from tests.conftest import ROOT
-from tests.sample_accuracy import TIMEFRAMES, measure_stand_in
+from tests.sample_accuracy import TIMEFRAMES, end_time, measure_stand_in
 
 MIGRATION = ROOT / "migrations" / "versions" / "0002_register_stand_in_1.py"
 
@@ -75,3 +76,20 @@ def test_alembic_upgrade_registers_stand_in_1(
     for timeframe, accuracy, sample_size in rows:
         assert accuracy == pytest.approx(round(measured[timeframe].accuracy, 4))
         assert sample_size == measured[timeframe].sample_size
+
+
+def test_measurement_ends_1d_and_1w_at_the_same_new_york_clock_time() -> None:  # D-058, D-059
+    # Saturday 12:00 ET before the March 2025 change: a 1d ends Sunday 12:00 EDT (23 hours later).
+    march = datetime(2025, 3, 8, 17, 0, tzinfo=UTC)
+    assert end_time("1d", march) == datetime(2025, 3, 9, 16, 0, tzinfo=UTC)
+    # Saturday 12:00 ET before the November 2025 change: ends Sunday 12:00 EST (25 hours later).
+    november = datetime(2025, 11, 1, 16, 0, tzinfo=UTC)
+    assert end_time("1d", november) == datetime(2025, 11, 2, 17, 0, tzinfo=UTC)
+    # A 1w across the March change keeps 12:00 ET.
+    assert end_time("1w", march) == datetime(2025, 3, 15, 16, 0, tzinfo=UTC)
+    # A clock time that doesn't exist moves forward: Saturday 02:30 ET -> Sunday 03:30 EDT.
+    missing = datetime(2025, 3, 8, 7, 30, tzinfo=UTC)
+    assert end_time("1d", missing) == datetime(2025, 3, 9, 7, 30, tzinfo=UTC)
+    # A time that happens twice uses the first: Saturday 01:30 ET -> Sunday 01:30 EDT (05:30 UTC).
+    twice = datetime(2025, 11, 1, 5, 30, tzinfo=UTC)
+    assert end_time("1d", twice) == datetime(2025, 11, 2, 5, 30, tzinfo=UTC)

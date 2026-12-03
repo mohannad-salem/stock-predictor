@@ -19,7 +19,7 @@ branch_labels = None
 depends_on = None
 
 VERSION_ID = 'stand-in-1'
-# (timeframe, accuracy, sample_size). 1mo has no window inside the 3-week sample (open question).
+# (timeframe, accuracy, sample_size). 1mo has no window inside the 3-week sample (placeholder, D-060).
 ACCURACY = [
     ('15m', 0.5103, 15031),
     ('1h', 0.5360, 13238),
