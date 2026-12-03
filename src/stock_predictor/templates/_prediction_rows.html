@@ -1,0 +1,19 @@
+{% from "_macros.html" import mark %}
+{# One <li> per saved prediction ID, for "Your predictions" (criterion 22). #}
+{% for r in rows %}
+{% if r.missing %}
+<li data-id="{{ r.id }}" data-state="missing" data-missing="1">
+  <div class="row row-missing"><span class="c-miss"><b>Not found</b><span>This prediction isn't on the server any more</span></span></div>
+</li>
+{% else %}
+<li data-id="{{ r.id }}" data-state="{{ r.state }}">
+  <a class="row" href="/p/{{ r.id }}">
+    <span class="c-stock"><b>{{ r.ticker }}</b><span>{{ r.company }}</span></span>
+    <span class="c-tf">{{ r.timeframe }}</span>
+    <span class="c-call">{{ r.direction }} {{ r.confidence }}%</span>
+    <span class="c-made">{{ r.made }}</span>
+    <span class="c-res res-{{ r.state }}">{{ mark(r.state) }}<span>{{ r.word }}{% if r.sub %}<small>{{ r.sub }}</small>{% endif %}</span></span>
+  </a>
+</li>
+{% endif %}
+{% endfor %}
