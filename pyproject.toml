@@ -1,0 +1,52 @@
+[project]
+name = "stock-predictor"
+version = "0.1.0"
+description = "An honest experiment: predict a stock's direction, wait, and publicly score the result."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.13",
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "mypy>=1.11",
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stock_predictor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "TID"]
+
+# D-056 / criterion 6: only src/stock_predictor/prices/ may import the Alpaca client.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"alpaca".msg = "Only src/stock_predictor/prices/ may import the Alpaca client (D-056)."
+"alpaca_trade_api".msg = "Only src/stock_predictor/prices/ may import the Alpaca client (D-056)."
+
+[tool.ruff.lint.per-file-ignores]
+"src/stock_predictor/prices/**" = ["TID251"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
