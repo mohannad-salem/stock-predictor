@@ -234,15 +234,98 @@ def test_end_times_are_in_utc_and_need_an_aware_start() -> None:
         end_time("1h", datetime(2024, 12, 3, 10, 0))
 
 
-def test_one_day_is_24_hours_even_across_the_clock_change() -> None:
-    # US clocks went back on 2024-11-03: 24 hours after Saturday 12:00 EDT is Sunday 11:00 EST.
-    assert end_time("1d", et("2024-11-02 12:00")) == datetime(2024, 11, 3, 16, 0, tzinfo=UTC)
+def ny(text: str, *, fold: int = 0) -> datetime:
+    """New York clock time, written exactly (no shifting), as UTC."""
+    local = datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=NEW_YORK, fold=fold)
+    return local.astimezone(UTC)
 
 
-def test_one_week_is_seven_days_on_the_new_york_clock() -> None:
-    # Friday 12:00 EDT, a week later 12:00 EST (the clock changed in between).
-    assert end_time("1w", et("2024-11-01 12:00")) == et("2024-11-08 12:00")
-    assert end_time("1w", et("2024-11-01 12:00")) == datetime(2024, 11, 8, 17, 0, tzinfo=UTC)
+def as_et(moment: datetime) -> str:
+    return moment.astimezone(NEW_YORK).strftime("%Y-%m-%d %H:%M %Z")
+
+
+# Criterion 11b (D-058): 1d, 1w and 1mo keep the New York clock time across a clock change.
+# US clocks: forward on 2024-03-10 (EST -> EDT), back on 2024-11-03 (EDT -> EST).
+
+
+def test_one_day_across_the_november_change_lasts_25_hours() -> None:
+    start = et("2024-11-02 12:00")  # Saturday noon EDT = 16:00 UTC
+    end = end_time("1d", start)
+    assert end == datetime(2024, 11, 3, 17, 0, tzinfo=UTC)
+    assert as_et(end) == "2024-11-03 12:00 EST"
+    assert end - start == timedelta(hours=25)
+    assert as_et(result_due_at("1d", start)) == "2024-11-03 12:15 EST"
+    assert result_due_at("1d", start) == datetime(2024, 11, 3, 17, 15, tzinfo=UTC)
+
+
+def test_one_day_across_the_march_change_lasts_23_hours() -> None:
+    start = et("2024-03-09 12:00")  # Saturday noon EST = 17:00 UTC
+    end = end_time("1d", start)
+    assert end == datetime(2024, 3, 10, 16, 0, tzinfo=UTC)
+    assert as_et(end) == "2024-03-10 12:00 EDT"
+    assert end - start == timedelta(hours=23)
+    assert result_due_at("1d", start) == datetime(2024, 3, 10, 16, 15, tzinfo=UTC)
+    assert as_et(result_due_at("1d", start)) == "2024-03-10 12:15 EDT"
+
+
+def test_one_week_keeps_the_new_york_clock_time_across_both_changes() -> None:
+    nov = end_time("1w", et("2024-11-01 12:00"))  # Friday noon EDT
+    assert nov == datetime(2024, 11, 8, 17, 0, tzinfo=UTC)
+    assert as_et(nov) == "2024-11-08 12:00 EST"
+    assert as_et(result_due_at("1w", et("2024-11-01 12:00"))) == "2024-11-08 12:15 EST"
+    mar = end_time("1w", et("2024-03-08 12:00"))  # Friday noon EST
+    assert mar == datetime(2024, 3, 15, 16, 0, tzinfo=UTC)
+    assert as_et(mar) == "2024-03-15 12:00 EDT"
+    assert result_due_at("1w", et("2024-03-08 12:00")) == datetime(2024, 3, 15, 16, 15, tzinfo=UTC)
+
+
+def test_one_month_keeps_the_new_york_clock_time_across_a_change() -> None:
+    assert end_time("1mo", et("2024-10-15 12:00")) == datetime(2024, 11, 15, 17, 0, tzinfo=UTC)
+    assert end_time("1mo", et("2024-02-15 12:00")) == datetime(2024, 3, 15, 16, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("key", ["15m", "1h", "4h"])
+def test_intraday_is_exact_elapsed_time_across_a_change(key: str) -> None:
+    delta = {"15m": timedelta(minutes=15), "1h": timedelta(hours=1), "4h": timedelta(hours=4)}[key]
+    for start in (
+        datetime(2024, 11, 3, 4, 50, tzinfo=UTC),  # 00:50 EDT, the hour before the repeat
+        datetime(2024, 3, 10, 6, 50, tzinfo=UTC),  # 01:50 EST, the hour before the skip
+    ):
+        assert end_time(key, start) == start + delta  # type: ignore[arg-type]
+        assert result_due_at(key, start) == start + delta + timedelta(minutes=15)  # type: ignore[arg-type]
+    # 01:50 EST + 15m is 03:05 EDT: the skipped hour costs no real time.
+    end = end_time("15m", datetime(2024, 3, 10, 6, 50, tzinfo=UTC))
+    assert as_et(end) == "2024-03-10 03:05 EDT"
+
+
+def test_a_clock_time_that_does_not_exist_moves_forward_d059() -> None:
+    # A 1d made Saturday 02:30 EST before the March change ends Sunday 03:30 EDT.
+    start = ny("2024-03-09 02:30")
+    end = end_time("1d", start)
+    assert as_et(end) == "2024-03-10 03:30 EDT"
+    assert end == datetime(2024, 3, 10, 7, 30, tzinfo=UTC)
+    assert as_et(result_due_at("1d", start)) == "2024-03-10 03:45 EDT"
+    # The same for 1w and 1mo landing in the skipped hour.
+    assert as_et(end_time("1w", ny("2024-03-03 02:30"))) == "2024-03-10 03:30 EDT"
+    assert as_et(end_time("1mo", ny("2024-02-10 02:30"))) == "2024-03-10 03:30 EDT"
+
+
+def test_a_clock_time_that_happens_twice_uses_the_first_d059() -> None:
+    # A 1d made Saturday 01:30 EDT before the November change ends the first Sunday 01:30 (EDT).
+    start = ny("2024-11-02 01:30")
+    end = end_time("1d", start)
+    assert end == datetime(2024, 11, 3, 5, 30, tzinfo=UTC)
+    assert as_et(end) == "2024-11-03 01:30 EDT"
+    assert as_et(result_due_at("1d", start)) == "2024-11-03 01:45 EDT"
+    assert as_et(end_time("1w", ny("2024-10-27 01:30"))) == "2024-11-03 01:30 EDT"
+    assert as_et(end_time("1mo", ny("2024-10-03 01:30"))) == "2024-11-03 01:30 EDT"
+
+
+def test_a_start_in_the_repeated_hour_still_ends_at_the_same_clock_time() -> None:
+    # Start at the second 01:30 (EST) on the November change day: 1d ends Monday 01:30 EST.
+    start = ny("2024-11-03 01:30", fold=1)
+    assert start == datetime(2024, 11, 3, 6, 30, tzinfo=UTC)
+    assert as_et(end_time("1d", start)) == "2024-11-04 01:30 EST"
 
 
 @pytest.mark.parametrize(
@@ -253,6 +336,7 @@ def test_one_week_is_seven_days_on_the_new_york_clock() -> None:
         ("2025-01-31 10:00", "2025-02-28 10:00"),  # day capped at the month's length
         ("2024-01-31 10:00", "2024-02-29 10:00"),  # leap year
         ("2024-10-31 10:00", "2024-11-30 10:00"),
+        ("2024-03-31 10:00", "2024-04-30 10:00"),
         ("2024-11-15 10:00", "2024-12-15 10:00"),
     ],
 )

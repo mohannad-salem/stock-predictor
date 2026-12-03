@@ -10,9 +10,11 @@ Rules (D-006, D-008, D-020, D-022, D-025, D-041):
 - 15m, 1h and 4h are offered only while the market is open, and only if they end at or before that
   day's actual close (13:00 ET on half-days). Ending exactly at the close is allowed.
 - A timeframe whose start price and end price would be the same closing price is not offered.
-- 15m, 1h and 4h end that long after the start. 1d is 24 hours after the start; 1w and 1mo are 7
-  days and 1 calendar month after the start, counted on the New York wall clock. D-020 says this
-  rule is to be revisited; it is built as written.
+- 15m, 1h and 4h end that long after the start (exact elapsed time). 1d, 1w and 1mo end 1 day, 7
+  days and 1 calendar month later at the same New York clock time (D-020, D-058), so a 1d can last
+  23 or 25 real hours across a daylight-saving change. A clock time that doesn't exist moves
+  forward to the next valid time, and one that happens twice uses the first (D-059). A month end
+  the next month doesn't have moves back to its last day (D-061). D-020 is to be revisited.
 - `result_due_at` is the end time plus 15 minutes (D-010).
 """
 
@@ -64,18 +66,23 @@ def _add_month(local: datetime) -> datetime:
 
 
 def end_time(timeframe: Timeframe, start: datetime) -> datetime:
-    """When the prediction ends, in UTC (D-008, D-020)."""
+    """When the prediction ends, in UTC (D-008, D-020, D-058, D-059)."""
     start = _utc(start)
     if timeframe in _INTRADAY:
         return start + _INTRADAY[timeframe]
+    # Same New York clock time on a later day. fold=0 gives D-059: a time that doesn't exist is
+    # read with the offset from before the change (02:30 becomes 03:30 EDT), and a time that
+    # happens twice is the first one.
+    local = start.astimezone(NEW_YORK).replace(fold=0)
     if timeframe == "1d":
-        return start + timedelta(hours=24)
-    local = start.astimezone(NEW_YORK)
-    if timeframe == "1w":
-        return (local + timedelta(days=7)).astimezone(UTC)
-    if timeframe == "1mo":
-        return _add_month(local).astimezone(UTC)
-    raise ValueError(f"unknown timeframe: {timeframe!r}")
+        later = local + timedelta(days=1)
+    elif timeframe == "1w":
+        later = local + timedelta(days=7)
+    elif timeframe == "1mo":
+        later = _add_month(local)
+    else:
+        raise ValueError(f"unknown timeframe: {timeframe!r}")
+    return later.replace(fold=0).astimezone(UTC)
 
 
 def result_due_at(timeframe: Timeframe, start: datetime) -> datetime:
