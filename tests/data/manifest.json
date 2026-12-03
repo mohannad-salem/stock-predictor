@@ -1,0 +1,93 @@
+{
+  "seed": 20241203,
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "JPM"
+  ],
+  "first_day": "2024-11-18",
+  "last_day": "2024-12-06",
+  "trading_days": [
+    "2024-11-18",
+    "2024-11-19",
+    "2024-11-20",
+    "2024-11-21",
+    "2024-11-22",
+    "2024-11-25",
+    "2024-11-26",
+    "2024-11-27",
+    "2024-11-29",
+    "2024-12-02",
+    "2024-12-03",
+    "2024-12-04",
+    "2024-12-05",
+    "2024-12-06"
+  ],
+  "weekend_days": [
+    "2024-11-23",
+    "2024-11-24",
+    "2024-11-30",
+    "2024-12-01"
+  ],
+  "holiday": {
+    "date": "2024-11-28",
+    "name": "Thanksgiving Day"
+  },
+  "half_day": {
+    "date": "2024-11-29",
+    "close_et": "13:00",
+    "close_time": "2024-11-29T18:00:00Z"
+  },
+  "regular_close_et": "16:00",
+  "utc_offset_hours": -5.0,
+  "missing_minute_bars": [
+    {
+      "ticker": "AAPL",
+      "bar_start": "2024-11-20T19:06:00Z"
+    },
+    {
+      "ticker": "AAPL",
+      "bar_start": "2024-11-20T19:07:00Z"
+    },
+    {
+      "ticker": "AAPL",
+      "bar_start": "2024-11-29T16:46:00Z"
+    },
+    {
+      "ticker": "AAPL",
+      "bar_start": "2024-12-05T18:27:00Z"
+    },
+    {
+      "ticker": "JPM",
+      "bar_start": "2024-11-20T15:40:00Z"
+    },
+    {
+      "ticker": "JPM",
+      "bar_start": "2024-11-29T17:23:00Z"
+    },
+    {
+      "ticker": "JPM",
+      "bar_start": "2024-12-02T20:17:00Z"
+    },
+    {
+      "ticker": "JPM",
+      "bar_start": "2024-12-02T20:18:00Z"
+    },
+    {
+      "ticker": "MSFT",
+      "bar_start": "2024-11-26T17:31:00Z"
+    },
+    {
+      "ticker": "MSFT",
+      "bar_start": "2024-11-29T15:44:00Z"
+    },
+    {
+      "ticker": "MSFT",
+      "bar_start": "2024-11-29T17:31:00Z"
+    },
+    {
+      "ticker": "MSFT",
+      "bar_start": "2024-11-29T17:32:00Z"
+    }
+  ]
+}
