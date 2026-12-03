@@ -1,0 +1,57 @@
+# Local stack: PostgreSQL, the web app and the worker (D-018).
+# Inside compose the app reaches the database at host "db"; DATABASE_URL below overrides .env.
+# Alpaca keys and the other settings come from .env (copy .env.example), or use their defaults.
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql+psycopg://stock:stock@db:5432/stock
+  ALPACA_API_KEY_ID: ${ALPACA_API_KEY_ID:-}
+  ALPACA_API_SECRET_KEY: ${ALPACA_API_SECRET_KEY:-}
+  RATE_LIMIT_PER_IP_PER_HOUR: ${RATE_LIMIT_PER_IP_PER_HOUR:-30}
+  RATE_LIMIT_GLOBAL_PER_HOUR: ${RATE_LIMIT_GLOBAL_PER_HOUR:-1000}
+  TRUST_FORWARDED_IP: ${TRUST_FORWARDED_IP:-false}
+  IP_HASH_SALT: ${IP_HASH_SALT:-dev-only-salt}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: stock
+      POSTGRES_PASSWORD: stock
+      POSTGRES_DB: stock
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stock -d stock"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    # Migrations run first (a no-op when already at head); only web runs them.
+    command: sh -c "alembic upgrade head && uvicorn stock_predictor.web.app:app --host 0.0.0.0 --port 8000"
+    environment: *app-environment
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  worker:
+    build: .
+    command: python -m stock_predictor.worker
+    environment: *app-environment
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  db-data:
