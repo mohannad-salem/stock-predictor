@@ -10,6 +10,14 @@ When a milestone is finished, the design partner's "milestone close" session mov
 
 ## Rules in force
 
+- D-049: A saved prediction ID the server doesn't know is shown once in "Your predictions" as "Not found" ("This prediction isn't on the server any more") and dropped from browser storage on the next page load. (prediction-loop)
+- D-048: The browser remembers the newest 50 prediction IDs for "Your predictions"; making a 51st drops the oldest from the list (its link still works). (prediction-loop)
+- D-047: Pending predictions (on `/p/<id>` and in "Your predictions") re-check their status every 60 seconds while the tab is visible and stop once scored; the check only reads our database, never calls Alpaca, and doesn't count towards the Predict rate limit. (prediction-loop)
+- D-046: The theme follows the device's light or dark setting only; there is no theme switch. (prediction-loop)
+- D-045: Static files live in `src/stock_predictor/static/` (CSS) and `src/stock_predictor/static/fonts/` (fonts and licences), served at `/static/` and `/static/fonts/`. (prediction-loop)
+- D-044: Fonts (Archivo variable, DM Mono 400/500) are Latin-only woff2 files in the repo, served by the app with `font-display: swap` and a fallback stack, never from Google Fonts; a test checks every font URL the pages reference returns the file. (prediction-loop)
+- D-043: Timeframes that aren't allowed are hidden from the picker, not shown dimmed, and one hint line under the picker says why (criterion 11 unchanged). (prediction-loop)
+- D-042: The look is the "Instrument" direction in docs/design.md and `docs/mockups/home-c-instrument.html`: thin grid lines, big plain numbers, amber only on the Predict button, results with no colour (shape and word only); the coin-flip line and focus outlines are ink. (prediction-loop)
 - D-041: Intraday timeframes may end exactly at the close: they are offered if they end at or before that day's actual close (15:00 + 1h = 16:00 is allowed). Updates D-008. (project-design)
 - D-040: The model's input is only full-market bars ending at least 15 minutes before the prediction's start time; milestone 2's training uses the same 15-minute gap, and the no-look-ahead test checks this rule. Updates D-011 and D-030. (project-design)
 - D-039: A prediction is saved with `start_price` empty; the worker fills `start_price` and `start_price_time` (per D-021's definition) once that bar is at least 15 minutes old, under the same lock as scoring; the prediction page shows "start price pending" until then. Updates D-021. (project-design)
@@ -65,6 +73,62 @@ Decision: what Mohannad chose
 Why: his reason, in a sentence or two
 Applies to: which parts of the app this rule covers
 ```
+
+## D-049: Saved predictions the server doesn't know (2026-12-03)
+Question: what does "Your predictions" do with a saved ID the server can't find (for example after a local database reset)? (design session for prediction-loop)
+Options considered: A show the row as "Not found" with a short line, and drop it from browser storage on the next load; B hide it silently and drop it
+Decision: A. The row says "Not found" with "This prediction isn't on the server any more". The ID is removed from browser storage, so the row is gone on the next page load.
+Why: things disappearing without a word doesn't fit an app built on showing its track record.
+Applies to: "Your predictions" list on the home page, browser storage.
+
+## D-048: How many predictions the browser remembers (2026-12-03)
+Question: how many prediction IDs does "Your predictions" keep in browser storage? (design session for prediction-loop)
+Options considered: A the newest 50, oldest dropped; B no limit; C keep everything, show the newest 20 with "Show older"
+Decision: A. The newest 50. Making a 51st prediction drops the oldest ID from the list. The prediction itself and its link are not affected.
+Why: one page, one short status request, nothing extra to build.
+Applies to: "Your predictions" list, browser storage, the status request for the list.
+
+## D-047: Pending predictions update themselves (2026-12-03)
+Question: does a pending prediction's status update by itself on `/p/<id>` and in "Your predictions"? (design session for prediction-loop)
+Options considered: A auto-check every 60 seconds while pending and the tab is visible; B no auto-update, a "reload to check" line; C auto-check only near the due time
+Decision: A, with Mohannad's condition: the status check only reads our database and never triggers an Alpaca call. It uses htmx polling every 60 seconds, only while the tab is visible, and stops once the prediction is scored. It doesn't count towards the Predict rate limit (D-027).
+Why: simplest to build, and the visitor sees the start price and result arrive without reloading. The database-only condition means open tabs can never use up the Alpaca limit (D-010).
+Applies to: `/p/<id>` page, "Your predictions" list, the status endpoint(s) they poll, docs/design.md (Components).
+
+## D-046: Theme follows the device (2026-12-03)
+Question: light and dark theme: follow the device only, or add a switch? (design session for prediction-loop)
+Options considered: A follow the device only; B follow the device plus a switch remembered in browser storage
+Decision: A. No switch.
+Why: keeps the header bare, and there's less to build and test. Both themes are fully designed. A switch can be added later as a small change.
+Applies to: all pages, CSS, docs/design.md (Colours).
+
+## D-045: Where static files live (2026-12-03)
+Question: where do the font files and CSS live? (design session for prediction-loop; follows D-044)
+Options considered: proposed by the design partner; Mohannad approved it.
+Decision: CSS in `src/stock_predictor/static/`, served at `/static/`. Font files and their licences in `src/stock_predictor/static/fonts/`, served at `/static/fonts/`. Added to the CLAUDE.md folder list.
+Why: sits next to `templates/` inside the package, and gives workers one agreed path.
+Applies to: CLAUDE.md (Conventions), web app static file serving, the D-044 font test.
+
+## D-044: How fonts are loaded (2026-12-03)
+Question: how does the app load Archivo and DM Mono? (design session for prediction-loop)
+Options considered: A font files in the repo, served by the app; B Google Fonts; C system fonts only
+Decision: A, with only the Latin subset as woff2 files (Archivo as a variable font with weight and width axes; DM Mono 400 and 500), `font-display: swap`, and a fallback font stack. A test checks that every font URL the pages reference actually returns the file, so a wrong path fails CI instead of silently falling back.
+Why: keeps the chosen look exactly without sending visitors' IP addresses to Google (in the spirit of D-033), works offline locally, and the Latin-only subset keeps the files small. The test catches the main risk, a broken path that nobody notices.
+Applies to: page templates and CSS, static files, tests (feature criterion 29), docs/design.md (Type).
+
+## D-043: Unavailable timeframes are hidden, not dimmed (2026-12-03)
+Question: should timeframes that aren't allowed right now be hidden, or shown dimmed? (design session for prediction-loop; the C1 variation showed dimmed slots)
+Options considered: A hidden, as criterion 11 says ("appear only when"), with a hint line saying why; B shown dimmed and unclickable, which would mean changing criterion 11
+Decision: A. The picker shows only the allowed timeframes. One hint line under the keys explains what's missing and why (for example "4 hours isn't offered right now: it would end after today's 16:00 ET close.").
+Why: it matches criterion 11 as written. The hint line gives the "why" that dimmed keys would have shown, without keys that look pressable but aren't.
+Applies to: timeframe picker on the home page; criterion 11 is unchanged.
+
+## D-042: Visual direction "Instrument" (2026-12-03)
+Question: what should the app look like? It should feel honest and calm, not like a trading or gambling app. (design session for prediction-loop)
+Options considered: A "Lab notebook" (paper, serif, numbered entries); B "Forecast" (weather-style "50% chance it goes up", soft cards); C "Instrument" (hairline grid, wide uppercase labels, big plain numbers, colourless results); then two variations of C: C1 "strict" (neutral greys, everything in grid cells, all mono) and C2 "friendly" (warm, sentence-case, plain-language intro)
+Decision: C, the original "Instrument" mockup as it was, with one change taken from the variations: the coin-flip line and the focus outlines use ink, not amber, so amber appears only on the Predict button. Results have no colour; yes, no, no change and pending are told apart by square marks and words.
+Why: Mohannad's choice. It is the calmest of the directions and the strictest about colour, which keeps it away from the green/red look of trading apps.
+Applies to: every screen; docs/design.md (colours, type, spacing, components, motion, voice, accessibility); `docs/mockups/home-c-instrument.html` is the home page reference.
 
 ## D-041: Intraday timeframes may end exactly at the close (2026-11-25)
 Question: may an intraday prediction end exactly at the close? (Mohannad's review of the design docs)

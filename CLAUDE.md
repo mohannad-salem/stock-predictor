@@ -46,6 +46,7 @@ Each command is on its own line because `&&` doesn't work in Windows PowerShell 
   - `src/stock_predictor/scoring/`: the plain scoring function.
   - `src/stock_predictor/worker.py`: the worker process (catch-up, then scoring loop).
   - `src/stock_predictor/web/`: FastAPI app and routes. `src/stock_predictor/templates/`: Jinja2 templates.
+  - `src/stock_predictor/static/`: CSS, served at `/static/`. `src/stock_predictor/static/fonts/`: the Latin-only woff2 font files and their licences, served at `/static/fonts/` (D-044, D-045).
   - `src/stock_predictor/db/`: SQLAlchemy tables and session. `migrations/`: Alembic.
   - `data/sp500.csv`: the stock list (ticker in Alpaca's symbol format, company name).
   - `tests/`: tests. `tests/data/`: the generated bar sample. `scripts/`: the sample generator (fixed seed).

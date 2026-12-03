@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Predictor · Home · Direction B: Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<!--
+  Direction B: Forecast.
+  Framed like a weather forecast: "50% chance it goes up", said calmly, with a coin-flip line
+  on every probability. Misty blue-grey, a sand highlight, big serif numbers, soft cards.
+  Mockup only: sample data, fake timing. The stand-in model always says "Up, 50%"; one "Down"
+  row is shown so the look covers both directions.
+-->
+<style>
+:root{
+  --bg:#edf1f4; --surface:#ffffff; --ink:#122330; --muted:#4f6474; --line:#d3dde4;
+  --accent:#1f5f7a; --accent-ink:#ffffff; --accent-soft:#e1eef4; --sand:#f1e8d6; --sand-ink:#6a5530;
+  --error:#9b3a2e; --error-soft:#f8e7e3;
+  --shadow:0 1px 2px rgba(18,35,48,.05),0 10px 30px rgba(18,35,48,.06);
+  --serif:"Instrument Serif",Georgia,serif; --sans:"Instrument Sans",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0c1620; --surface:#13212d; --ink:#e3ecf2; --muted:#94a8b7; --line:#233644;
+  --accent:#7fc3de; --accent-ink:#0c1620; --accent-soft:#173546; --sand:#2e2719; --sand-ink:#e3c68f;
+  --error:#f2a093; --error-soft:#3a201c; --shadow:none; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#0c1620; --surface:#13212d; --ink:#e3ecf2; --muted:#94a8b7; --line:#233644;
+  --accent:#7fc3de; --accent-ink:#0c1620; --accent-soft:#173546; --sand:#2e2719; --sand-ink:#e3c68f;
+  --error:#f2a093; --error-soft:#3a201c; --shadow:none; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* top bar */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:20px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:34px;height:34px;flex:none}
+.name{font:400 26px/1 var(--serif)}
+.tag{font-size:13px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.pill b{color:var(--ink);font-weight:600}
+.pill svg{width:12px;height:12px;flex:none}
+
+.hero{padding:28px 0 24px}
+h1{font:400 clamp(34px,5vw,54px)/1.05 var(--serif);margin:0;letter-spacing:-.01em;max-width:20ch}
+h1 em{color:var(--muted)}
+.hero p{margin:12px 0 0;font-size:17px;color:var(--muted);max-width:56ch}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:stretch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:var(--shadow)}
+h2{font:600 18px/1.3 var(--sans);margin:0 0 18px}
+
+/* form */
+.field{margin:0 0 22px;border:0;padding:0;min-width:0}
+.field:last-child{margin-bottom:0}
+.lab{display:block;font-weight:600;font-size:14px;margin:0 0 8px;padding:0}
+.combo{position:relative}
+#stock{width:100%;min-height:50px;padding:10px 16px;font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
+#stock::placeholder{color:var(--muted)}
+#stock:focus{outline:2px solid var(--accent);outline-offset:1px;background:var(--surface)}
+#stock-list{position:absolute;left:0;right:0;top:100%;z-index:5;margin:6px 0 0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;max-height:320px;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+#stock-list li[role=option]{display:flex;gap:12px;align-items:center;min-height:44px;padding:8px 10px;border-radius:8px;cursor:pointer}
+#stock-list li[role=option] b{font-weight:600;font-size:14px;min-width:58px;letter-spacing:.02em}
+#stock-list li[role=option] span{font-size:14px;color:var(--muted)}
+#stock-list li[aria-selected=true]{background:var(--accent-soft)}
+#stock-list .none{padding:12px 10px;font-size:14px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.hint:empty{display:none}
+
+.tf{display:flex;flex-wrap:wrap;gap:8px}
+.tf-opt{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;font-size:15px;transition:background-color .15s,border-color .15s}
+.tf-opt input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.tf-k{display:none}
+.tf-opt:hover{border-color:var(--muted)}
+.tf-opt:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tf-opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tf-fail{width:100%;background:var(--error-soft);border-radius:12px;padding:14px 16px}
+.tf-fail p{margin:0 0 10px;font-size:14px;color:var(--ink)}
+
+.btn{width:100%;min-height:54px;font:600 17px var(--sans);background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.75;cursor:progress}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn-secondary{min-height:44px;padding:0 18px;font:600 14px var(--sans);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.form-error{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--error-soft);color:var(--error);font-size:14px;font-weight:500}
+
+/* forecast panel */
+.forecast{display:flex;flex-direction:column}
+.forecast:focus{outline:none}
+.forecast.in{animation:rise .24s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.fc-label{margin:0;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fc-big{display:flex;align-items:flex-end;gap:6px 18px;flex-wrap:wrap;margin:10px 0 0}
+.fc-num{font:400 104px/0.9 var(--serif);letter-spacing:-.02em}
+.fc-num small{font-size:48px;color:var(--muted)}
+.fc-word{font:400 28px/1.15 var(--serif);padding-bottom:10px}
+.fc-word b{font-weight:400;font-style:italic}
+.fc-word svg{width:22px;height:22px;vertical-align:-3px;margin-left:6px}
+.scale{margin:22px 0 0}
+.scale-bar{position:relative;height:10px;border-radius:999px;background:var(--accent-soft)}
+.scale-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent)}
+.scale-coin{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--ink)}
+.scale-legend{position:relative;display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
+.scale-legend .coin-lbl{position:absolute;left:50%;transform:translateX(-50%);color:var(--ink);font-weight:600}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 0}
+.facts div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.facts dt{font-size:12.5px;color:var(--muted)}
+.facts dd{margin:2px 0 0;font-weight:600;font-size:17px}
+.facts dd span{font-weight:400;font-size:13px;color:var(--muted)}
+.fc-note{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.notice{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--sand);color:var(--sand-ink);font-size:14px;line-height:1.5}
+.plink{margin-top:16px;font-weight:600;font-size:15px}
+.plink span{font-weight:400;color:var(--muted);margin-left:6px}
+.how{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.how li{display:flex;gap:14px;align-items:flex-start}
+.how li>span{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:400 20px/1 var(--serif)}
+.how b{font-weight:600}
+.how-foot{margin:auto 0 0;padding-top:20px;font:italic 400 20px/1.35 var(--serif);color:var(--muted)}
+
+/* history */
+.history{margin-top:44px}
+.hist-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.hist-head h2{font:400 32px/1.1 var(--serif);margin:0}
+.count{font-size:14px;color:var(--muted)}
+.hist{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.hist>li+li{border-top:1px solid var(--line)}
+.h a{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.2fr) 20px;gap:16px;align-items:center;padding:16px 22px;min-height:64px;color:inherit;text-decoration:none;border-left:4px solid transparent}
+.h a:hover{background-color:var(--bg)}
+.h a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.h-yes a{border-left-color:var(--accent)}
+.h-no a{border-left-color:var(--sand-ink)}
+.h-nochange a{border-left-color:var(--line)}
+.h-pending a{border-left-color:transparent;background-image:linear-gradient(var(--muted) 50%,transparent 0);background-size:4px 8px;background-repeat:repeat-y;background-position:0 0;background-origin:border-box}
+.h-stock b{font-weight:600;font-size:16px;letter-spacing:.02em;margin-right:8px}
+.h-stock span{color:var(--muted);font-size:14px}
+.h-call{font:400 22px/1.1 var(--serif)}
+.h-call span{display:block;font:400 13px/1.4 var(--sans);color:var(--muted);margin-top:2px}
+.h-out{display:flex;gap:10px;align-items:center}
+.h-out svg{width:22px;height:22px;flex:none}
+.h-out b{display:block;font-weight:600;font-size:15px}
+.h-out small{display:block;font-size:13px;color:var(--muted)}
+.h-yes .h-out svg{color:var(--accent)} .h-no .h-out svg{color:var(--sand-ink)} .h-nochange .h-out svg,.h-pending .h-out svg{color:var(--muted)}
+.chev{color:var(--muted)}
+.empty{padding:36px 24px;text-align:left}
+.empty p{margin:0;font:400 24px/1.3 var(--serif)}
+.empty small{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+
+.foot{margin:56px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.foot p{margin:0} .foot strong{color:var(--ink)} .foot a{color:var(--muted)}
+
+@media (max-width:880px){.cols{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .card{padding:20px}
+  .fc-num{font-size:80px}
+  .facts{grid-template-columns:1fr}
+  .h a{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}
+  .h-out{grid-column:1/-1}.chev{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* mockup controls (not part of the design) */
+.mock{font:13px/1.4 system-ui,sans-serif;background:#fff8d6;color:#333;border-bottom:1px dashed #a8923a;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.mock select,.mock input{font:inherit;vertical-align:middle}
+.mock a{color:#333}
+</style>
+</head>
+<body>
+<div class="mock" role="region" aria-label="Mockup controls">
+  <strong>Mockup controls, not part of the app:</strong>
+  <label>Market <select id="m-market"><option value="open">Open, Thu 14:12 ET</option><option value="closed">Closed, Thu 20:40 ET</option><option value="calfail">Calendar didn't load</option></select></label>
+  <label><input type="checkbox" id="m-busy"> Busy (over the limit)</label>
+  <label><input type="checkbox" id="m-empty"> No predictions yet</label>
+  <label>Theme <select id="m-theme"><option value="">Follow device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <span>Directions: <a href="home-a-notebook.html">A Notebook</a> · <b>B Forecast</b> · <a href="home-c-instrument.html">C Instrument</a></span>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 2a15 15 0 0 1 0 30z" fill="currentColor"/></svg>
+      <div><div class="name">Stock Predictor</div><div class="tag">Forecasts that keep score</div></div>
+    </div>
+    <div class="pill" aria-live="polite">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 3.5V6l1.6 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      <b id="mstatus">Market open</b><span>·</span><span id="mdetail">closes 16:00 ET</span><span>·</span><span id="clock">Thu 3 Dec · 14:12 ET</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Up or down? <em>Ask, then check back.</em></h1>
+    <p>Every forecast is kept and checked when its time is up, and the model's tested accuracy sits next to a coin flip so you can judge it.</p>
+  </section>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="new-h">
+      <h2 id="new-h">Make a forecast</h2>
+      <form id="predict-form" novalidate>
+        <div class="field">
+          <label for="stock" class="lab">Stock</label>
+          <div class="combo">
+            <input id="stock" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stock-list" autocomplete="off" spellcheck="false" placeholder="Search ticker or company">
+            <ul id="stock-list" role="listbox" aria-label="S&amp;P 500 stocks" hidden></ul>
+          </div>
+          <p class="hint">Any S&amp;P 500 company.</p>
+        </div>
+        <fieldset class="field">
+          <legend class="lab">How far ahead</legend>
+          <div id="tf" class="tf"></div>
+          <p id="tf-note" class="hint"></p>
+        </fieldset>
+        <div class="field">
+          <button id="predict" class="btn" type="submit"><span class="lbl">Predict</span></button>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    <section id="result" class="card forecast" tabindex="-1" aria-live="polite" aria-label="Forecast"></section>
+  </div>
+
+  <section class="history" aria-labelledby="hist-h">
+    <div class="hist-head"><h2 id="hist-h">Your forecasts</h2><span class="count" id="count"></span></div>
+    <ul id="mine" class="hist"></ul>
+    <p class="hint">Saved in this browser only. Anyone with a forecast's link can see that forecast.</p>
+  </section>
+
+  <footer class="foot">
+    <p><strong>Not financial advice.</strong> An experiment with a simple model. Don't trade on it.</p>
+    <p><a href="#">Source code on GitHub</a></p>
+  </footer>
+</div>
+
+<script>
+/* ---- direction-specific pieces ---- */
+const arrow=d=>d==="up"
+  ?'<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 18V4M5 10l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  :'<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 4v14M5 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function icon(s){
+  const o='<svg viewBox="0 0 22 22" aria-hidden="true">';
+  if(s==="yes")return o+'<circle cx="11" cy="11" r="10" fill="currentColor"/><path d="M6.5 11.5l3 3 6-6.5" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(s==="no")return o+'<circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 7.5l7 7M14.5 7.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  if(s==="nochange")return o+'<circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9.5h8M7 12.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  return o+'<circle cx="11" cy="11" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 6v5l3.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+}
+const OUT={yes:"Came true",no:"Didn't come true",nochange:"No change",pending:"Waiting"};
+function rowHTML(p){
+  const sub=p.state==="pending"?`result around ${p.due}`:(p.sp?`$${p.sp} → $${p.ep}`:"");
+  return `<li class="h h-${p.state}"><a href="#/p/${p.id}" title="In the real app this opens /p/${p.id}">
+    <span class="h-stock"><b>${p.t}</b><span>${esc(p.n)}</span></span>
+    <span class="h-call">${p.p}% ${p.dir}<span>${NAMES[p.tf]} · ${p.made}</span></span>
+    <span class="h-out">${icon(p.state)}<span><b>${OUT[p.state]}</b><small>${sub}</small></span></span>
+    <span class="chev" aria-hidden="true">›</span></a></li>`;
+}
+function emptyHTML(){return '<li class="empty"><p>No forecasts yet.</p><small>The ones you make in this browser appear here, and each shows whether it came true once it\'s checked.</small></li>';}
+function idleHTML(){
+  return `<p class="fc-label">How it works</p>
+  <ol class="how">
+    <li><span>1</span><div><b>Pick a stock and how far ahead.</b> S&amp;P 500 companies, from 15 minutes to 1 month.</div></li>
+    <li><span>2</span><div><b>Press Predict.</b> The model says up or down, and how sure it is.</div></li>
+    <li><span>3</span><div><b>Check back.</b> About 15 minutes after the time is up, you'll see whether it came true.</div></li>
+  </ol>
+  <p class="how-foot">If the model isn't beating a coin flip, you'll see that too.</p>`;
+}
+function resultHTML(p){
+  return `<p class="fc-label">Forecast · ${p.t} · next ${NAMES[p.tf]}</p>
+  <div class="fc-big"><span class="fc-num">${p.p}<small>%</small></span><span class="fc-word">chance it goes <b>${p.dir}</b>${arrow(p.dir)}</span></div>
+  <div class="scale" aria-hidden="true"><div class="scale-bar"><span class="scale-fill" style="width:${p.p}%"></span><span class="scale-coin" style="left:50%"></span></div>
+    <div class="scale-legend"><span>0%</span><span class="coin-lbl">coin flip</span><span>100%</span></div></div>
+  <dl class="facts">
+    <div><dt>Result due</dt><dd>${p.due}</dd></div>
+    <div><dt>Tested accuracy, ${NAMES[p.tf]}</dt><dd>${ACC[p.tf]}% <span>vs 50% coin flip</span></dd></div>
+  </dl>
+  <p class="fc-note">The result appears about 15 minutes after the timeframe ends.</p>
+  <p class="notice">${notice(p.tf)}</p>
+  <a class="plink" href="#/p/${p.id}">Open this forecast's page<span>/p/${p.id}</span></a>`;
+}
+</script>
+<script>
+/* ---- shared mockup logic (same in all three directions) ---- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STOCKS=[["AAPL","Apple Inc."],["ABNB","Airbnb Inc."],["ADBE","Adobe Inc."],["AMD","Advanced Micro Devices Inc."],["AMZN","Amazon.com Inc."],["BA","Boeing Co."],["BRK.B","Berkshire Hathaway Inc. Class B"],["CAT","Caterpillar Inc."],["COST","Costco Wholesale Corp."],["CRM","Salesforce Inc."],["CSCO","Cisco Systems Inc."],["DIS","Walt Disney Co."],["GOOGL","Alphabet Inc. Class A"],["HD","Home Depot Inc."],["INTC","Intel Corp."],["JNJ","Johnson & Johnson"],["JPM","JPMorgan Chase & Co."],["KO","Coca-Cola Co."],["MA","Mastercard Inc."],["MCD","McDonald's Corp."],["META","Meta Platforms Inc."],["MSFT","Microsoft Corp."],["NFLX","Netflix Inc."],["NKE","Nike Inc."],["NVDA","NVIDIA Corp."],["PEP","PepsiCo Inc."],["PG","Procter & Gamble Co."],["T","AT&T Inc."],["TSLA","Tesla Inc."],["UNH","UnitedHealth Group Inc."],["V","Visa Inc."],["WMT","Walmart Inc."],["XOM","Exxon Mobil Corp."]];
+const NAMES={"15m":"15 minutes","1h":"1 hour","4h":"4 hours","1d":"1 day","1w":"1 week","1mo":"1 month"};
+const ACC={"15m":51,"1h":49,"4h":50,"1d":52,"1w":48,"1mo":50};
+const MARKET={
+  open:{clock:"Thu 3 Dec · 14:12 ET",made:"Thu 3 Dec, 14:12 ET",status:"Market open",detail:"closes 16:00 ET",offered:["15m","1h","1d","1w","1mo"],note:"4 hours isn't offered right now: it would end after today's 16:00 ET close."},
+  closed:{clock:"Thu 3 Dec · 20:40 ET",made:"Thu 3 Dec, 20:40 ET",status:"Market closed",detail:"opens Fri 09:30 ET",offered:["1d","1w","1mo"],note:"15 minutes, 1 hour and 4 hours are offered only while the market is open, and only if they'd end by the close."},
+  calfail:{clock:"Thu 3 Dec · 14:12 ET",made:"",status:"Market hours unknown",detail:"the calendar didn't load",offered:[],note:""}};
+const DUE={
+  open:{"15m":"14:42 ET today","1h":"15:27 ET today","1d":"Fri 4 Dec, 14:27 ET","1w":"Thu 10 Dec, 14:27 ET","1mo":"Sun 3 Jan, 14:27 ET"},
+  closed:{"1d":"Fri 4 Dec, 20:55 ET","1w":"Thu 10 Dec, 20:55 ET","1mo":"Sun 3 Jan, 20:55 ET"}};
+const SAMPLE=[
+  {id:"7f3c9a",t:"NVDA",n:"NVIDIA Corp.",tf:"1h",dir:"up",p:50,made:"Thu 3 Dec, 14:05 ET",state:"pending",due:"15:20 ET today"},
+  {id:"b21e04",t:"AAPL",n:"Apple Inc.",tf:"1d",dir:"up",p:50,made:"Wed 2 Dec, 11:30 ET",state:"yes",sp:"231.40",ep:"233.12"},
+  {id:"c9d817",t:"MSFT",n:"Microsoft Corp.",tf:"15m",dir:"down",p:54,made:"Wed 2 Dec, 10:02 ET",state:"no",sp:"418.75",ep:"419.30"},
+  {id:"e4a0f2",t:"KO",n:"Coca-Cola Co.",tf:"1w",dir:"up",p:50,made:"Wed 25 Nov, 15:48 ET",state:"nochange",sp:"62.10",ep:"62.10"}];
+const st={market:"open",busy:false,empty:false,preds:SAMPLE.slice(),sel:null,tf:null,loading:false};
+const notice=tf=>`Experimental model, not financial advice. Tested accuracy for ${NAMES[tf]}: ${ACC[tf]}% (coin flip is 50%). Measured on test data, not real prices.`;
+
+const inp=$("#stock"),lb=$("#stock-list");let matches=[],active=-1;
+function filterStocks(all){const q=all?"":inp.value.trim().toLowerCase();matches=STOCKS.filter(([t,n])=>!q||t.toLowerCase().startsWith(q)||n.toLowerCase().includes(q)).slice(0,8);active=matches.length?0:-1;drawOptions();}
+function drawOptions(){
+  lb.innerHTML=matches.length?matches.map(([t,n],i)=>`<li role="option" id="opt-${i}" data-i="${i}" aria-selected="${i===active}"><b>${t}</b><span>${esc(n)}</span></li>`).join(""):`<li class="none">No S&amp;P 500 stock matches “${esc(inp.value)}”. Try the ticker, like AAPL.</li>`;
+  lb.hidden=false;inp.setAttribute("aria-expanded","true");
+  if(active>=0){inp.setAttribute("aria-activedescendant","opt-"+active);const a=document.getElementById("opt-"+active);if(a)a.scrollIntoView({block:"nearest"});}else inp.removeAttribute("aria-activedescendant");}
+function closeOptions(){lb.hidden=true;inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant");}
+function pickStock(i){const[t,n]=matches[i];st.sel={t,n};inp.value=`${t} · ${n}`;closeOptions();clearErr();}
+inp.addEventListener("input",()=>{st.sel=null;filterStocks(false);});
+inp.addEventListener("focus",()=>{if(st.sel)inp.select();filterStocks(!!st.sel);});
+inp.addEventListener("blur",()=>setTimeout(closeOptions,120));
+inp.addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"){e.preventDefault();if(lb.hidden)return filterStocks(!!st.sel);active=Math.min(active+1,matches.length-1);drawOptions();}
+  else if(e.key==="ArrowUp"){e.preventDefault();active=Math.max(active-1,0);drawOptions();}
+  else if(e.key==="Enter"&&!lb.hidden&&active>=0){e.preventDefault();pickStock(active);}
+  else if(e.key==="Escape"){closeOptions();}});
+lb.addEventListener("mousedown",e=>{const li=e.target.closest("li[data-i]");if(li){e.preventDefault();pickStock(+li.dataset.i);}});
+
+function drawMarket(){const m=MARKET[st.market];$("#clock").textContent=m.clock;$("#mstatus").textContent=m.status;$("#mdetail").textContent=m.detail;document.body.dataset.market=st.market;}
+function drawTF(){
+  const m=MARKET[st.market],box=$("#tf"),note=$("#tf-note");
+  if(st.market==="calfail"){st.tf=null;note.textContent="";
+    box.innerHTML='<div class="tf-fail" role="alert"><p><strong>Can\'t check market hours right now,</strong> so no timeframe can be offered yet.</p><button type="button" class="btn-secondary" id="retry">Try again</button></div>';
+    $("#retry").onclick=()=>{st.market="open";$("#m-market").value="open";drawMarket();drawTF();clearErr();};return;}
+  if(!m.offered.includes(st.tf))st.tf=null;
+  box.innerHTML=m.offered.map(k=>`<label class="tf-opt"><input type="radio" name="tf" value="${k}"${st.tf===k?" checked":""}><span class="tf-k">${k}</span><span class="tf-n">${NAMES[k]}</span></label>`).join("");
+  box.querySelectorAll("input").forEach(r=>r.addEventListener("change",()=>{st.tf=r.value;clearErr();}));
+  note.textContent=m.note;}
+
+function drawMine(){const L=st.empty?[]:st.preds;$("#mine").innerHTML=L.length?L.map(rowHTML).join(""):emptyHTML();const c=$("#count");if(c)c.textContent=L.length?`${L.length} in this browser`:"";}
+
+function err(m){const e=$("#form-error");e.textContent=m;e.hidden=false;}
+function clearErr(){const e=$("#form-error");e.hidden=true;e.textContent="";}
+function showResult(p){const R=$("#result");R.innerHTML=resultHTML(p);R.hidden=false;R.classList.remove("in");void R.offsetWidth;R.classList.add("in");R.focus();}
+function drawIdleResult(){const R=$("#result");if(typeof idleHTML==="function"){R.innerHTML=idleHTML();R.hidden=false;}else{R.hidden=true;R.innerHTML="";}}
+$("#predict-form").addEventListener("submit",e=>{
+  e.preventDefault();if(st.loading)return;clearErr();
+  if(!st.sel){err("Choose a stock from the list first.");inp.focus();return;}
+  if(!st.tf){err(st.market==="calfail"?"No timeframe can be offered until market hours load. Press Try again.":"Choose how far ahead.");return;}
+  const b=$("#predict"),l=b.querySelector(".lbl");st.loading=true;b.disabled=true;b.setAttribute("aria-busy","true");l.textContent="Predicting…";
+  setTimeout(()=>{
+    st.loading=false;b.disabled=false;b.removeAttribute("aria-busy");l.textContent="Predict";
+    if(st.busy){err("Busy right now: too many predictions this hour. Try again later.");return;}
+    const p={id:Math.random().toString(16).slice(2,8),t:st.sel.t,n:st.sel.n,tf:st.tf,dir:"up",p:50,made:MARKET[st.market].made,state:"pending",due:DUE[st.market][st.tf]};
+    st.preds.unshift(p);st.empty=false;$("#m-empty").checked=false;drawMine();showResult(p);},900);});
+
+$("#m-market").onchange=e=>{st.market=e.target.value;drawMarket();drawTF();clearErr();};
+$("#m-busy").onchange=e=>{st.busy=e.target.checked;};
+$("#m-empty").onchange=e=>{st.empty=e.target.checked;drawMine();if(st.empty)drawIdleResult();};
+$("#m-theme").onchange=e=>{const v=e.target.value;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;};
+drawMarket();drawTF();drawMine();drawIdleResult();
+</script>
+</body>
+</html>

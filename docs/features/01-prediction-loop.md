@@ -2,7 +2,7 @@
 
 Goal: a user can pick an S&P 500 stock and an allowed timeframe, press Predict, and get a direction with a confidence percentage and an honest accuracy notice. After the timeframe ends, they see a yes, no or "no change" result on the prediction's own page. The whole loop runs end to end with a stand-in model behind the fixed model interface, so milestone 2 (`logistic-model`) only swaps what's inside the model module (D-030).
 
-Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-041. Read docs/architecture.md and docs/data-model.md first.
+Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-049. Read docs/architecture.md, docs/data-model.md and docs/design.md first.
 
 ## Acceptance criteria
 
@@ -54,6 +54,85 @@ Scoring worker
 Quality
 
 28. `uv run pytest`, `uv run mypy src`, `uv run ruff check .` and `uv run ruff format --check .` all pass.
+29. The fonts (Archivo and DM Mono, Latin-only woff2) are served by the app from files in the repo, never from an outside service. A test requests every font URL that the pages' CSS references and fails if any of them doesn't return the font file (D-044).
+
+## Screens
+
+Both screens follow docs/design.md (the "Instrument" look, D-042). Every page has the same header (wordmark linking home, the claim line, the market readout: Market / Now / Next) and the same footer: "Not financial advice. An experiment with a simple model. Don't trade on it." plus the GitHub link (D-019). The theme follows the device (D-046). All times are in ET (D-034). Error messages never show raw error text or codes.
+
+### Home page `/`
+
+Mockup: [`docs/mockups/home-c-instrument.html`](../mockups/home-c-instrument.html). Use its yellow mockup bar to see each state below.
+
+What's on it, top to bottom: header; the form (01 Stock, 02 Timeframe, 03 Predict) on a hairline grid; the readout panel; "Your predictions"; footer.
+
+**Market readout (header)**
+- Open: "Market open", the time now in ET, "closes 16:00 ET" (or "closes 13:00 ET" on a half-day, D-025).
+- Closed: "Market closed", the time now, "opens <day> 09:30 ET".
+- Calendar unavailable (D-026): "Market hours unknown", the time now, "the calendar didn't load".
+
+**01 Stock (stock chooser)**
+- Empty: placeholder "Ticker or company", hint "S&P 500 companies only."
+- Typing: up to 8 matches from `data/sp500.csv` (ticker starts with, or company name contains, what was typed), filtered without a page reload. Arrow keys, Enter, Escape and click work.
+- No match: "No S&P 500 stock matches "<text>". Try the ticker, like AAPL."
+- Picked: the box shows "TICKER · Company name". Typing again clears the pick.
+- Phones: on focus, the stock box scrolls near the top of the screen so the match list isn't covered by the on-screen keyboard.
+
+**02 Timeframe (picker)**
+- Market open: only the allowed keys (criteria 11 and 12). Hidden ones are explained by one hint line (D-043), for example "4 hours isn't offered right now: it would end after today's 16:00 ET close."
+- Market closed: only the allowed daily-or-longer keys, with the hint "15 minutes, 1 hour and 4 hours are offered only while the market is open, and only if they'd end by the close." If 1 day is blocked by D-022 (for example on a weekend), the hint also says "1 day isn't offered right now: it would start and end on the same closing price."
+- Calendar unavailable (criterion 9): no keys at all. An error box says "Can't check market hours right now, so no timeframe can be offered yet." with a "Try again" button that reloads the picker.
+- Loading: none. The picker is built on the server with the page.
+
+**03 Predict**
+- Ready: amber "PREDICT" button (the only amber thing on any page).
+- Loading: the button says "Predicting…", is disabled and marked busy. Pressing again does nothing, so a double press never makes two predictions.
+- Failed, shown inline under the button with nothing else on the page changing:
+  - No stock picked: "Choose a stock from the list first." Focus moves to the stock box.
+  - No timeframe picked: "Choose a timeframe."
+  - The server rejected the stock or timeframe (criterion 13, for example the market just closed): "That timeframe isn't available any more. The choices have been updated." and the picker is rebuilt with the current choices.
+  - Over the limit (criterion 15): "Busy right now: too many predictions this hour. Try again later."
+  - Server error or no connection: "Couldn't reach Stock Predictor. Check your connection and press Predict again." Nothing is saved to browser storage.
+- Done: the readout panel fills in (below), the new prediction's ID is saved to browser storage (newest first, keeping 50, D-048), and its row appears at the top of "Your predictions" as Pending. The form keeps the chosen stock and timeframe.
+
+**Readout panel**
+- Empty (nothing predicted yet on this visit): the four cells show a dash. One line says "No prediction yet. Choose a stock and a timeframe, then press Predict."
+- Done (criteria 19 and 20): Call (arrow plus UP or DOWN), Confidence (%), Result due (`result_due_at` in ET, with "About 15 minutes after the timeframe ends."), Tested accuracy (% for this timeframe, "Coin flip is 50%."). Then the gauge (This call and Tested accuracy against the dashed coin-flip line at 50), the notice (D-019, D-031, including "Measured on test data, not real prices." when the model version's accuracy came from the generated sample), and a link to `/p/<id>`.
+- The readout is not kept: reloading the page or coming Back to it shows the empty readout again. The prediction is in "Your predictions".
+
+**Your predictions** (criterion 22; from browser storage, D-037)
+- Empty (no saved IDs): "NO PREDICTIONS YET" and "Predictions you make in this browser are listed here, with their results once checked."
+- Loading (IDs saved, statuses being fetched from the server in one request): the heading and the line "Loading your predictions…". The status request only reads the database (D-047).
+- Failed (the status request failed): "Couldn't load your predictions right now. They're still saved in this browser." with a "Try again" button.
+- Browser storage not available (blocked or private mode): "This browser isn't saving predictions, so they can't be listed here. Keep each prediction's link to find it again." Predict still works.
+- Done: one row per saved ID, newest first: Stock / Time / Call / Made / Result, each linking to `/p/<id>`. Result is one of:
+  - Pending: dashed mark, "Pending", "result ~<result_due_at> ET".
+  - Yes, No or No change: its mark and word, with "<start price> → <end price>" below.
+  - Not found (D-049): no mark, "Not found", "This prediction isn't on the server any more". The ID is removed from storage, so the row is gone next load.
+- Pending rows re-check every 60 seconds while the tab is visible and update in place, quietly, with no animation beyond the swap (D-047).
+
+### Prediction page `/p/<id>`
+
+Mockup: [`docs/mockups/prediction-c-instrument.html`](../mockups/prediction-c-instrument.html). Use its yellow mockup bar to see each state below.
+
+Works for anyone with the link (criterion 21, D-012). Opening it never adds the prediction to the visitor's own "Your predictions"; only pressing Predict does that.
+
+What's on it, top to bottom: header; a title line "TICKER · Company name · <timeframe>" and "Made <created_at> ET"; a row of cells (Call, Confidence, Start price, Result); the gauge (This call and Tested accuracy against the coin-flip line); the notice (criterion 20); a link "Make your own prediction" to `/`; footer. The address in the browser is the share link; there's no separate share button.
+
+**States**
+- Loading: none. The page is built on the server.
+- Pending, start price pending (D-039): Start price cell says "Start price pending" with "Filled in about 15 minutes after the prediction was made." Result cell has the dashed mark, "Pending" and "pending until <result_due_at> ET".
+- Pending, start price known: Start price cell shows the price and "at <start_price_time> ET". Result cell as above.
+- Late (pending, and `result_due_at` has passed): Result cell keeps "Pending" and adds "The result is late. It appears as soon as scoring catches up." No error colour, because nothing is wrong with the prediction.
+- Done, Yes: filled square and "YES". Below the cells, one sentence: "It said UP. The price went from <start price> at <start time> ET to <end price> at <end time> ET." plus "Checked <scored_at> ET".
+- Done, No: crossed square and "NO", with the same sentence.
+- Done, No change (D-022): barred square and "NO CHANGE", with "The price ended exactly where it started, so this result doesn't count towards accuracy."
+- Pending pages re-check every 60 seconds while the tab is visible and swap in the new state (D-047). While pending, a quiet line under the panel says "This page checks for the result by itself while it's open." If a check fails, the page keeps showing the last state and tries again at the next check. It stops checking once the result is in.
+- Not found (unknown or malformed ID): HTTP 404 with the normal header and footer, "NO PREDICTION AT THIS LINK", "Check the link, or make a new prediction." and a link to `/`.
+- Failed (server error): HTTP 500 with the normal header and footer, "Something went wrong on our side. Try reloading in a minute." No raw error text.
+- Empty: not applicable.
+
+**Checks for both screens:** double presses (Predict ignores a second press while busy); raw error text (never shown); the on-screen keyboard covering the stock box (handled above); Back losing typed input (the form is small: Back returns to the home page with the list rebuilt from storage); dark mode (both themes, following the device).
 
 ## Out of scope
 

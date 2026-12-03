@@ -43,6 +43,7 @@ Folders are in CLAUDE.md under Conventions (D-035). In short:
 - `worker.py`: on start, catches up on overdue predictions, then fills start prices and scores predictions in a loop (D-029, D-039).
 - `web/` and `templates/`: home page (chooser, picker, Predict, "my predictions"), `/p/<id>`, `/health` (D-037, D-038).
 - `db/` and `migrations/`: SQLAlchemy tables and Alembic migrations, matching docs/data-model.md.
+- `static/` and `static/fonts/`: CSS and the self-hosted fonts, served at `/static/` (D-044, D-045).
 
 ## Rules every feature must follow
 
@@ -67,6 +68,8 @@ Folders are in CLAUDE.md under Conventions (D-035). In short:
 - The health URL `/health` returns JSON including `overdue_count`: predictions more than 10 minutes past their expected result time. (D-017, D-038)
 - Raw IP addresses are never stored. Only a salted hash (`requester_ip_hash`, salt from `IP_HASH_SALT`) is kept, and limits are counted from it. (D-033)
 - Times are stored in UTC and shown in New York time, labelled "ET". (D-034)
+- Pages that show a pending prediction re-check its status every 60 seconds while the tab is visible, and stop once it's scored. These status checks only read the database and never trigger an Alpaca call, so open tabs can't use up the Alpaca limit. They don't count towards the Predict rate limit. (D-047)
+- Fonts are served from the app's own static files, never from an outside service. (D-044)
 - The tested accuracy per timeframe is recorded against the 50% coin-flip baseline. (D-011)
 - Models are trained by a manual `train` command and saved as model versions (model, tested accuracy, training date) in the database. The app uses the newest version, and each prediction records its model version. (D-023)
 - Training goes through the same price provider rate limit and cache as everything else and must never use up the calls scoring needs. Slow training is fine. (D-023)

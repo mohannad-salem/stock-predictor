@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Predictor · Prediction page /p/&lt;id&gt; · Instrument</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!--
+  The prediction page /p/<id>, in the chosen "Instrument" direction (D-042).
+  Every state from the Screens section of docs/features/01-prediction-loop.md can be switched
+  with the yellow mockup bar. Mockup only: sample data, and fonts load from Google here only
+  because it's a mockup; the real app serves its own font files (D-044).
+-->
+<style>
+:root{
+  --bg:#eeede9; --surface:#f8f7f4; --ink:#141414; --muted:#5c5b56; --line:#cfcdc6;
+  --accent:#a35200; --accent-ink:#ffffff; --error:#a3261c; --error-soft:#f6e2de;
+  --sans:"Archivo",system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; --mono:"DM Mono",ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#111110; --surface:#1a1a18; --ink:#ecebe6; --muted:#a3a29b; --line:#34332f;
+  --accent:#f0a24a; --accent-ink:#141414; --error:#ff9d90; --error-soft:#3a1d19; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#111110; --surface:#1a1a18; --ink:#ecebe6; --muted:#a3a29b; --line:#34332f;
+  --accent:#f0a24a; --accent-ink:#141414; --error:#ff9d90; --error-soft:#3a1d19; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.frame{max-width:1180px;margin:0 auto;padding:28px 24px 32px}
+.lbl-sm{display:flex;gap:10px;align-items:baseline;margin:0 0 12px;padding:0;font:500 11px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* header (same as home) */
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.wordmark{font:800 30px/.92 var(--sans);font-stretch:125%;letter-spacing:-.01em;text-transform:uppercase;text-decoration:none}
+.claim{margin:0;max-width:44ch;color:var(--muted);font-size:15px}
+.mkt{display:flex;gap:24px;margin:0}
+.mkt dt{font:500 10.5px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mkt dd{margin:4px 0 0;font:500 14px/1.2 var(--mono);white-space:nowrap}
+
+/* title */
+.title{padding:28px 0 20px}
+h1{margin:0;font:800 34px/1.05 var(--sans);font-stretch:118%;text-transform:uppercase;letter-spacing:-.01em}
+h1 span{color:var(--muted);font-weight:600}
+.made{margin:8px 0 0;font:500 14px var(--mono);color:var(--muted)}
+
+/* readout */
+.readout{border:1px solid var(--line);background:var(--surface)}
+.readout.in{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.cells{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.cell{background:var(--surface);padding:16px 20px 18px;min-width:0}
+.v{font:800 64px/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;text-transform:uppercase;display:flex;align-items:center;gap:10px;min-height:64px}
+.v svg{width:40px;height:40px;flex:none}
+.v.sm{font:500 26px/1.15 var(--mono);font-stretch:100%;letter-spacing:0;text-transform:none;align-items:flex-end}
+.v.res{font-size:44px}
+.v.res svg{width:34px;height:34px}
+.v.pending{color:var(--muted)}
+.v.wait{font:600 20px/1.25 var(--sans);font-stretch:100%;text-transform:none;letter-spacing:0;color:var(--muted);align-items:flex-end}
+.sub{margin-top:8px;font-size:13px;color:var(--muted)}
+.sub b{color:var(--ink);font-weight:600}
+.story{padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px;max-width:none}
+.story p{margin:0;max-width:80ch}
+.story p+p{margin-top:4px;font:400 13px var(--mono);color:var(--muted)}
+.gauge{padding:18px 20px 6px}
+.g-row{display:grid;grid-template-columns:170px minmax(0,1fr) 56px;gap:16px;align-items:center;margin-bottom:12px}
+.g-row .k{font:500 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.g-row .n{font:500 16px var(--mono);text-align:right}
+.g-track{position:relative;height:18px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 10%);border-bottom:1px solid var(--muted)}
+.g-fill{position:absolute;left:0;bottom:4px;height:10px;background:var(--ink)}
+.g-coin{position:absolute;left:50%;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
+.g-axis{display:grid;grid-template-columns:170px minmax(0,1fr) 56px;gap:16px;margin:-2px 0 8px}
+.g-axis div{position:relative;height:16px;font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.g-axis .c{position:absolute;left:50%;transform:translateX(-50%);color:var(--ink);white-space:nowrap}
+.g-axis .r{position:absolute;right:0}
+.r-foot{padding:14px 20px 16px;border-top:1px solid var(--line)}
+.notice{margin:0;font-size:13.5px;max-width:86ch}
+.notice::before{content:"NOTICE";font:500 10.5px var(--mono);letter-spacing:.14em;margin-right:10px;padding:2px 6px;border:1px solid var(--ink)}
+
+.after{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.home-link{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border:1px solid var(--ink);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.home-link:hover{background:var(--surface)}
+.checked{font:400 12.5px var(--mono);color:var(--muted)}
+
+/* not found / error */
+.gone{margin-top:28px;border:1px solid var(--line);background:var(--surface);padding:28px 24px 30px}
+.gone .code{font:500 12px var(--mono);letter-spacing:.14em;color:var(--muted)}
+.gone h1{margin-top:10px}
+.gone p{margin:12px 0 20px;font-size:16px;max-width:60ch}
+
+.foot{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.foot p{margin:0} .foot strong{color:var(--ink)}
+
+@media (max-width:980px){.top{grid-template-columns:1fr}.mkt{flex-wrap:wrap}.cells{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  h1{font-size:26px}
+  .v{font-size:48px}.v.res{font-size:36px}
+  .g-row,.g-axis{grid-template-columns:96px minmax(0,1fr) 44px;gap:10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* mockup controls (not part of the design) */
+.mock{font:13px/1.4 system-ui,sans-serif;background:#fff8d6;color:#333;border-bottom:1px dashed #a8923a;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.mock select{font:inherit;vertical-align:middle}
+.mock a{color:#333}
+</style>
+</head>
+<body>
+<div class="mock" role="region" aria-label="Mockup controls">
+  <strong>Mockup controls, not part of the app:</strong>
+  <label>State <select id="m-state">
+    <option value="startpending">Pending, start price pending</option>
+    <option value="pending">Pending, start price known</option>
+    <option value="late">Late (past result time, not scored)</option>
+    <option value="yes">Done: Yes</option>
+    <option value="no">Done: No</option>
+    <option value="nochange">Done: No change</option>
+    <option value="notfound">Not found (404)</option>
+    <option value="error">Server error (500)</option>
+  </select></label>
+  <label>Theme <select id="m-theme"><option value="">Follow device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <span>Pending states re-check every 60 s while the tab is visible (D-047); not simulated here.</span>
+  <a href="home-c-instrument.html">Home page mockup</a>
+</div>
+
+<div class="frame">
+  <header class="top">
+    <a class="wordmark" href="home-c-instrument.html">Stock<br>Predictor</a>
+    <p class="claim">Predicts up or down, waits, then shows whether it was right. Always measured against a coin flip.</p>
+    <dl class="mkt">
+      <div><dt>Market</dt><dd>Market open</dd></div>
+      <div><dt>Now</dt><dd id="now">Thu 3 Dec · 14:20 ET</dd></div>
+      <div><dt>Next</dt><dd>closes 16:00 ET</dd></div>
+    </dl>
+  </header>
+
+  <main id="main"></main>
+
+  <footer class="foot">
+    <p><strong>Not financial advice.</strong> An experiment with a simple model. Don't trade on it.</p>
+    <p><a href="#">Source code on GitHub</a></p>
+  </footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const P={id:"7f3c9a",t:"AAPL",n:"Apple Inc.",tf:"1h",tfName:"1 hour",dir:"up",p:50,acc:49,
+  made:"Thu 3 Dec, 14:12 ET",due:"15:27 ET today",sp:"$231.40",spTime:"14:11 ET",endTime:"15:12 ET",checked:"Thu 3 Dec, 15:28 ET"};
+const END={yes:"$231.88",no:"$230.95",nochange:"$231.40"};
+const NOW={startpending:"14:20",pending:"14:40",late:"15:52",yes:"15:40",no:"15:40",nochange:"15:40",notfound:"14:20",error:"14:20"};
+const notice=`Experimental model, not financial advice. Tested accuracy for ${P.tfName}: ${P.acc}% (coin flip is 50%). Measured on test data, not real prices.`;
+
+function sq(s){
+  const o='<svg viewBox="0 0 16 16" aria-hidden="true">';
+  if(s==="yes")return o+'<rect x="1" y="1" width="14" height="14" fill="currentColor"/></svg>';
+  if(s==="no")return o+'<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 14 14 2" stroke="currentColor" stroke-width="1.5"/></svg>';
+  if(s==="nochange")return o+'<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h8" stroke="currentColor" stroke-width="1.5"/></svg>';
+  return o+'<rect x="1.75" y="1.75" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/></svg>';
+}
+const arrow=d=>d==="up"
+  ?'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34V8M9 19 20 8l11 11" fill="none" stroke="currentColor" stroke-width="4"/></svg>'
+  :'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6v26M9 21l11 11 11-11" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
+const WORD={yes:"Yes",no:"No",nochange:"No change"};
+
+function startCell(s){
+  if(s==="startpending")return `<div class="v wait">Start price pending</div><div class="sub">Filled in about 15 minutes after the prediction was made.</div>`;
+  return `<div class="v sm">${P.sp}</div><div class="sub">at ${P.spTime}</div>`;
+}
+function resultCell(s){
+  if(s==="startpending"||s==="pending")return `<div class="v res pending">${sq("pending")}Pending</div><div class="sub">pending until <b>${P.due}</b></div>`;
+  if(s==="late")return `<div class="v res pending">${sq("pending")}Pending</div><div class="sub">Was due ${P.due}. The result is late. It appears as soon as scoring catches up.</div>`;
+  return `<div class="v res">${sq(s)}${WORD[s]}</div><div class="sub">End price <b>${END[s]}</b> at ${P.endTime}</div>`;
+}
+function story(s){
+  if(s==="yes"||s==="no")return `<div class="story"><p>It said <b>${P.dir.toUpperCase()}</b>. The price went from ${P.sp} at ${P.spTime} to ${END[s]} at ${P.endTime}.</p><p>Checked ${P.checked}</p></div>`;
+  if(s==="nochange")return `<div class="story"><p>The price ended exactly where it started, so this result doesn't count towards accuracy.</p><p>Checked ${P.checked}</p></div>`;
+  return "";
+}
+function gauge(){
+  return `<div class="gauge" aria-hidden="true">
+    <div class="g-row"><span class="k">This call</span><div class="g-track"><span class="g-fill" style="width:${P.p}%"></span><span class="g-coin"></span></div><span class="n">${P.p}%</span></div>
+    <div class="g-row"><span class="k">Tested accuracy</span><div class="g-track"><span class="g-fill" style="width:${P.acc}%"></span><span class="g-coin"></span></div><span class="n">${P.acc}%</span></div>
+    <div class="g-axis"><div></div><div><span>0</span><span class="c">Coin flip 50</span><span class="r">100</span></div><div></div></div></div>`;
+}
+function page(s){
+  if(s==="notfound")return `<section class="gone"><div class="code">404</div><h1>No prediction at this link</h1><p>Check the link, or make a new prediction.</p><a class="home-link" href="home-c-instrument.html">Make a prediction →</a></section>`;
+  if(s==="error")return `<section class="gone"><div class="code">500</div><h1>Something went wrong</h1><p>Something went wrong on our side. Try reloading in a minute.</p><a class="home-link" href="home-c-instrument.html">Go to the home page →</a></section>`;
+  return `<section class="title"><div class="lbl-sm">Prediction · /p/${P.id}</div>
+      <h1>${P.t} <span>· ${P.n} · ${P.tfName}</span></h1><p class="made">Made ${P.made}</p></section>
+    <section class="readout in" aria-live="polite" aria-label="Prediction">
+      <div class="cells">
+        <div class="cell"><div class="lbl-sm">Call</div><div class="v">${arrow(P.dir)}${P.dir}</div></div>
+        <div class="cell"><div class="lbl-sm">Confidence</div><div class="v">${P.p}%</div></div>
+        <div class="cell"><div class="lbl-sm">Start price</div>${startCell(s)}</div>
+        <div class="cell"><div class="lbl-sm">Result</div>${resultCell(s)}</div>
+      </div>
+      ${story(s)}
+      ${gauge()}
+      <div class="r-foot"><p class="notice">${notice}</p></div>
+    </section>
+    <div class="after"><a class="home-link" href="home-c-instrument.html">Make your own prediction →</a>${["yes","no","nochange"].includes(s)?"":`<span class="checked">This page checks for the result by itself while it's open.</span>`}</div>`;
+}
+function render(){const s=$("#m-state").value;$("#main").innerHTML=page(s);$("#now").textContent=`Thu 3 Dec · ${NOW[s]} ET`;document.title=(s==="notfound"?"Not found":s==="error"?"Error":`${P.t} ${P.tfName}`)+" · Stock Predictor";}
+$("#m-state").onchange=render;
+$("#m-theme").onchange=e=>{const v=e.target.value;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;};
+render();
+</script>
+</body>
+</html>
