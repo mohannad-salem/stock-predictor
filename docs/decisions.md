@@ -10,6 +10,8 @@ When a milestone is finished, the design partner's "milestone close" session mov
 
 ## Rules in force
 
+- D-059: When a 1d, 1w or 1mo end time falls on a New York clock time that doesn't exist (March change), it moves forward to the next valid time (02:30 becomes 03:30 ET); when it happens twice (November change), the first one is used. (prediction-loop)
+- D-058: Across a daylight-saving change, 1d, 1w and 1mo end at the same New York clock time as the start (so a 1d can last 23 or 25 real hours); 15m, 1h and 4h are exact elapsed time. Refines D-020. (prediction-loop)
 - D-057: The shared Alpaca rate limiter is stored in PostgreSQL as a call log (the AlpacaCall table, one row per call); before each call, under a database lock, it counts the calls in the last 60 seconds and waits if that reaches 180, so the web and worker processes share one budget. (prediction-loop)
 - D-056: Only `src/stock_predictor/prices/` may import the Alpaca client; a ruff banned-import rule enforces it, with an exception for that folder only (criterion 6). (prediction-loop)
 - D-055: The first migration creates the full schema, every table in docs/data-model.md (all 6 tables), at once. (prediction-loop)
@@ -47,7 +49,7 @@ When a milestone is finished, the design partner's "milestone close" session mov
 - D-023: Models are trained by a manual train command that saves each model with its tested accuracy and training date as a model version in the database; the app uses the newest version and each prediction records its model version; training shares the app's Alpaca rate limit and cache and can never starve scoring; tests never call Alpaca or need a key and use a small saved sample of bars in the repo. (project-design)
 - D-022: The picker blocks any timeframe whose start and end would use the same close; any flat result that still happens is shown as "no change" and left out of accuracy. (project-design)
 - D-021: A prediction's start price is the close of the last full 1-minute bar before Predict was pressed, or the last close if the market is closed; it is filled in later by the worker (see D-039). (project-design)
-- D-020: 1d, 1w and 1mo predictions end in calendar time (24 hours, 7 days, 1 calendar month after the start) and are judged on the last full-market price at or before that moment; this rule is to be revisited later. (project-design)
+- D-020: 1d, 1w and 1mo predictions end in calendar time (1 day, 7 days, 1 calendar month after the start, at the same New York clock time, see D-058) and are judged on the last full-market price at or before that moment; this rule is to be revisited later. (project-design)
 - D-019: Every page has a "not financial advice" footer line, and every prediction and result shows a notice with the model's tested accuracy for that timeframe compared with the 50% coin flip; no separate stats page in version one. (project-design)
 - D-018: Version one runs locally only, using Docker Compose to start PostgreSQL, the web app and the worker; the public host is chosen later, after the Alpaca open item (D-010) is resolved. (project-design)
 - D-017: Scoring runs in a separate worker process from the same codebase; the scoring logic is a plain function, a database lock ensures a prediction is never scored twice, and the health URL reports how many predictions are overdue by more than 10 minutes past their expected result time. (project-design)
@@ -81,6 +83,20 @@ Decision: what Mohannad chose
 Why: his reason, in a sentence or two
 Applies to: which parts of the app this rule covers
 ```
+
+## D-059: End times that don't exist or happen twice (2026-12-03)
+Question: under D-058, what if the end's New York clock time doesn't exist on the end day (in March, 02:00 to 02:59 is skipped) or happens twice (in November, 01:00 to 01:59 repeats)? For example, a 1d made Saturday at 02:30 ET before the March change. (raised by the design partner while recording D-058)
+Options considered: A move forward to the next valid time when it doesn't exist, and take the first one when it happens twice; B fall back to exact elapsed time for those cases only
+Decision: A. A missing time moves forward by the skipped hour (02:30 becomes 03:30 ET). A repeated time uses the first occurrence (the daylight-saving one, EDT). This is what Python's `zoneinfo` does by default (`fold=0`) when the ET time is converted to UTC.
+Why: simple to explain, and mostly needs no special code.
+Applies to: `timeframes.py` (end time and `result_due_at`), criterion 11b (which tests both cases). Only affects predictions made on weekend nights.
+
+## D-058: End times across a daylight-saving change (2026-12-03)
+Question: when a prediction's timeframe crosses a daylight-saving change in New York, is "1 day" the same clock time the next day, or exactly 24 elapsed hours? D-020 said "24 hours", which is ambiguous on those days. (Mohannad, before T5 of milestone/prediction-loop starts)
+Options considered: A same New York clock time; B exact elapsed time (24 hours, 168 hours, and so on)
+Decision: A for 1d, 1w and 1mo: they end at the same New York clock time as the start, 1 day, 7 days or 1 calendar month later. So a 1d across the March change lasts 23 real hours, and across the November change 25. 15m, 1h and 4h stay exact elapsed time. Feature criterion 11b adds tests for the March and November changes, for 1d, 1w and an intraday timeframe (1w added after the first draft, because 1w and 1mo are the timeframes users actually make across a change; 1d across a change starts on a weekend, which D-022 blocks).
+Why: matches what people mean by "a day", "a week" and "a month" (D-020's reason), and the end time shown in ET reads naturally (made 10:00 ET, ends 10:00 ET).
+Applies to: `timeframes.py` (end time and `result_due_at`), scoring, the end time shown to users, criteria 11b and 14. Refines the D-020 rule.
 
 ## D-057: Where the shared Alpaca rate limiter lives (2026-12-03)
 Question: how do the web and worker processes share one Alpaca budget under 200 calls a minute (criterion 8)? Answered first as "stored in PostgreSQL"; the design partner then asked how, because that needs a table and D-055 said 5 tables. (planning questions for milestone/prediction-loop)
@@ -364,6 +380,7 @@ Why: matches how people say "a day", "a week" and "a month".
 Applies to: scoring, the result time shown to users
 Known cost: a 1d prediction made on a Friday ends on Saturday and is judged on Friday's close, so very little time passes. The same happens for predictions ending on holidays.
 Open item: Mohannad wants to revisit this logic later.
+Updated by D-058: across a daylight-saving change, the end is the same New York clock time as the start, not an exact number of elapsed hours.
 
 ## D-019: "Not financial advice" notice (2026-11-25)
 Question: how does the app show a "not financial advice" notice? (project design session; Mohannad asked for this question during D-011)

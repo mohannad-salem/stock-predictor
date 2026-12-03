@@ -2,7 +2,7 @@
 
 Goal: a user can pick an S&P 500 stock and an allowed timeframe, press Predict, and get a direction with a confidence percentage and an honest accuracy notice. After the timeframe ends, they see a yes, no or "no change" result on the prediction's own page. The whole loop runs end to end with a stand-in model behind the fixed model interface, so milestone 2 (`logistic-model`) only swaps what's inside the model module (D-030).
 
-Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-057. Read docs/architecture.md, docs/data-model.md and docs/design.md first.
+Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-059. Read docs/architecture.md, docs/data-model.md and docs/design.md first.
 
 ## Acceptance criteria
 
@@ -25,9 +25,10 @@ Picker and Predict
 
 10. The stock chooser lists only stocks from `data/sp500.csv`.
 11. The timeframe picker offers only 15m, 1h, 4h, 1d, 1w and 1mo (D-006). 15m, 1h and 4h appear only when they would end at or before that day's actual close (16:00 ET, or 13:00 ET on half-days), and never when the market is closed (D-008, D-025, D-041). Tests cover a normal day, a half-day, a weekend, a holiday from the sample, and a prediction ending exactly at the close (for example 15:00 + 1h = 16:00 is offered).
+11b. Across a daylight-saving change, 1d, 1w and 1mo end at the same New York clock time as the start, so a 1d lasts 23 real hours across the March change and 25 across the November change; 15m, 1h and 4h are exact elapsed time (D-058). If that clock time doesn't exist on the end day (March), the end moves forward to the next valid time (02:30 becomes 03:30 ET); if it happens twice (November), the first one is used (D-059). T5's tests cover both the March and the November change, for 1d, for 1w and for an intraday timeframe, by checking the end time and `result_due_at` in UTC and in ET. They also cover D-059's two cases: a 1d made Saturday 02:30 ET before the March change ends Sunday 03:30 ET, and a 1d made Saturday 01:30 ET before the November change ends at the first Sunday 01:30 ET (EDT, 05:30 UTC). These tests use times only; the bar sample doesn't need a daylight-saving change.
 12. Any timeframe whose start and end would use the same close is not offered (for example 1d pressed on a Friday after the close, or on a weekend) (D-022).
 13. The server re-checks criteria 10 to 12 on every Predict request and rejects a disallowed stock or timeframe with a clear error, even if the page was bypassed.
-14. Predict saves a Prediction with `start_price` and `start_price_time` empty (D-039). The worker later fills them, under the same lock as scoring, once the start bar is at least 15 minutes old: the close of the last full 1-minute bar before the press, or the last close if the market was closed (D-021). The prediction's end time follows D-008 and D-020 (15m/1h/4h after the start; 1d, 1w and 1mo as 24 hours, 7 days and 1 calendar month after the start). `result_due_at` is the end time + 15 minutes (D-010).
+14. Predict saves a Prediction with `start_price` and `start_price_time` empty (D-039). The worker later fills them, under the same lock as scoring, once the start bar is at least 15 minutes old: the close of the last full 1-minute bar before the press, or the last close if the market was closed (D-021). The prediction's end time follows D-008 and D-020 (15m/1h/4h after the start; 1d, 1w and 1mo as 1 day, 7 days and 1 calendar month after the start, at the same New York clock time, per D-058 and criterion 11b). `result_due_at` is the end time + 15 minutes (D-010).
 15. Over 30 predictions per IP per hour, or 1,000 per hour overall, Predict answers "busy, try again later". Both numbers come from environment variables. The IP is worked out in one place, honours `TRUST_FORWARDED_IP`, and only a salted hash is stored, never the raw IP (D-027, D-033).
 
 Model
