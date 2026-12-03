@@ -3,8 +3,8 @@ timeframe, and the stored numbers are the ones the generated sample gives."""
 
 import importlib.util
 import os
-from datetime import UTC, datetime
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
 
