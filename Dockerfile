@@ -15,6 +15,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY data ./data
 COPY src ./src
 RUN uv sync --locked --no-dev
 
