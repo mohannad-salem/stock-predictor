@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import arrow, gauge %}
+{% block title %}Stock Predictor{% endblock %}
+{% block head %}<script src="/static/home.js" defer></script>{% endblock %}
+{% block main %}
+<form id="predict-form" class="console" novalidate>
+  <div class="mod">
+    <label for="stock" class="lbl-sm"><span>01</span>Stock</label>
+    <div class="combo">
+      <input id="stock" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stock-list" autocomplete="off" spellcheck="false" placeholder="Ticker or company">
+      <ul id="stock-list" role="listbox" aria-label="S&amp;P 500 stocks" hidden></ul>
+    </div>
+    <p class="hint">S&amp;P 500 companies only.</p>
+  </div>
+  <fieldset class="mod">
+    <legend class="lbl-sm"><span>02</span>Timeframe</legend>
+    {% include "_picker.html" %}
+  </fieldset>
+  <div class="mod mod-go">
+    <span class="lbl-sm" aria-hidden="true"><span>03</span>Run</span>
+    <button id="predict" class="go" type="submit"><span class="lbl">Predict</span><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 13h17M14 6l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+  </div>
+</form>
+
+<section id="readout" class="readout" tabindex="-1" aria-live="polite" aria-label="Prediction readout">
+  <div class="cells">
+    <div class="cell"><div class="lbl-sm">Call</div><div class="v none">—</div></div>
+    <div class="cell"><div class="lbl-sm">Confidence</div><div class="v none">—</div></div>
+    <div class="cell"><div class="lbl-sm">Result due</div><div class="v sm none">—</div></div>
+    <div class="cell"><div class="lbl-sm">Tested accuracy</div><div class="v sm none">—</div></div>
+  </div>
+  <p class="idle-msg">No prediction yet. Choose a stock and a timeframe, then press Predict.</p>
+</section>
+
+<template id="readout-done">
+  <div class="cells">
+    <div class="cell"><div class="lbl-sm" data-f="call-label"></div><div class="v"><span class="arrow" data-dir="up" hidden>{{ arrow("up") }}</span><span class="arrow" data-dir="down" hidden>{{ arrow("down") }}</span><span data-f="direction"></span></div></div>
+    <div class="cell"><div class="lbl-sm">Confidence</div><div class="v" data-f="confidence"></div></div>
+    <div class="cell"><div class="lbl-sm">Result due</div><div class="v sm" data-f="due"></div><div class="sub">About 15 minutes after the timeframe ends.</div></div>
+    <div class="cell"><div class="lbl-sm">Tested accuracy</div><div class="v sm" data-f="accuracy"></div><div class="sub">Coin flip is 50%.</div></div>
+  </div>
+  {{ gauge(0, 0) }}
+  <div class="r-foot"><p class="notice" data-f="notice"></p><a class="plink" data-f="link"></a></div>
+</template>
+
+<section class="log-wrap" aria-labelledby="log-h">
+  <div class="log-head"><h2 id="log-h">Your predictions</h2><span class="count" id="count"></span></div>
+  <div id="mine-empty" class="empty" hidden><b>No predictions yet</b>Predictions you make in this browser are listed here, with their results once checked.</div>
+  <p id="mine-loading" class="empty">Loading your predictions…</p>
+  <div id="mine-failed" class="empty" hidden><p>Couldn't load your predictions right now. They're still saved in this browser.</p><button type="button" class="btn-secondary" id="mine-retry">Try again</button></div>
+  <p id="mine-unavailable" class="empty" hidden>This browser isn't saving predictions, so they can't be listed here. Keep each prediction's link to find it again.</p>
+  <div id="mine-table" hidden>
+    <div class="cols-h" aria-hidden="true"><span>Stock</span><span>Time</span><span>Call</span><span>Made</span><span>Result</span></div>
+    <ul id="mine" class="log"></ul>
+  </div>
+  <p class="hint">Stored in this browser only. Anyone with a prediction's link can see that prediction.</p>
+</section>
+
+<script type="application/json" id="home-config">{{ config | tojson }}</script>
+{% endblock %}

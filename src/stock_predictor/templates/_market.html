@@ -1,0 +1,5 @@
+<dl class="mkt" id="market" data-market="{{ market.state }}"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div><dt>Market</dt><dd>{{ market.market }}</dd></div>
+  <div><dt>Now</dt><dd>{{ market.now }}</dd></div>
+  <div><dt>Next</dt><dd>{{ market.next }}</dd></div>
+</dl>

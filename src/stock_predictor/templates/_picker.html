@@ -1,0 +1,17 @@
+{# The timeframe picker, built on the server (criteria 9, 11, 12). Swapped whole by htmx. #}
+<div id="picker">
+  {% if picker.unavailable %}
+  <div class="tf-fail" role="alert">
+    <p>Can't check market hours right now, so no timeframe can be offered yet.</p>
+    <button type="button" class="btn-secondary" hx-get="/picker" hx-target="#picker" hx-swap="outerHTML">Try again</button>
+  </div>
+  {% else %}
+  <div class="tf">
+    {% for key in picker.keys %}
+    <label class="tf-opt"><input type="radio" name="tf" value="{{ key.code }}"><span class="tf-k">{{ key.code }}</span><span class="tf-n">{{ key.name }}</span></label>
+    {% endfor %}
+  </div>
+  {% if picker.hint %}<p class="hint" id="tf-hint">{{ picker.hint }}</p>{% endif %}
+  {% endif %}
+</div>
+{% if oob %}{% include "_market.html" %}{% endif %}

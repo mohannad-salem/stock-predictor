@@ -13,11 +13,7 @@
   <header class="top">
     <a class="wordmark" href="/">Stock<br>Predictor</a>
     <p class="claim">Predicts up or down, waits, then shows whether it was right. Always measured against a coin flip.</p>
-    <dl class="mkt" data-market="{{ market.state }}">
-      <div><dt>Market</dt><dd>{{ market.market }}</dd></div>
-      <div><dt>Now</dt><dd>{{ market.now }}</dd></div>
-      <div><dt>Next</dt><dd>{{ market.next }}</dd></div>
-    </dl>
+    {% include "_market.html" %}
   </header>
 
   <main id="main">

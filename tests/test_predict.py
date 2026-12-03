@@ -1,30 +1,24 @@
 """Criteria 13, 14 and 15: POST /predict re-checks the rules, saves the prediction with an empty
 start price, and enforces the per-IP and global limits. The clock is moved, never waited for."""
 
-# ruff: noqa: F811, F401
+# ruff: noqa: F811
 # (`web` is a fixture: imported to register it, then taken as an argument.)
 
-import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
 
 from stock_predictor.db.tables import Prediction
 from stock_predictor.prices.interface import PriceDataUnavailable
-from stock_predictor.web.app import create_app
 from stock_predictor.web.client_ip import hash_ip
-from stock_predictor.web.pages import get_now, get_price_provider
 from tests.web_support import (
     NOW,
-    SampleCalendarProvider,
     WebHarness,
     add_prediction,
     ensure_stand_in,
-    web,
+    web,  # noqa: F401
 )
 
 FRIDAY_AFTER_CLOSE = datetime(2024, 12, 6, 22, 0, tzinfo=UTC)  # 17:00 ET, market closed
