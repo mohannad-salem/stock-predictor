@@ -13,6 +13,7 @@ All times are stored in UTC and shown to users in New York time, labelled "ET" (
 | ModelAccuracy | `model_version_id`, `timeframe`, `accuracy`, `sample_size` | One row per model version and timeframe. Results of "no change" are left out of accuracy (D-022). Shown in the notice next to every prediction and result (D-019). |
 | PriceBar | `ticker`, `resolution` (1-minute or 1-day), `bar_start`, `open`, `high`, `low`, `close`, `volume`, `fetched_at` | Shared price cache for all users, training and scoring (D-010, D-023). Unique on (`ticker`, `resolution`, `bar_start`). Written only by the price provider module. Full-market bars only. |
 | MarketDay | `date`, `open_time`, `close_time`, `fetched_at` | Calendar cache from Alpaca, refreshed once a day, always covering at least the next 2 months (D-026). `close_time` is 13:00 ET on half-days (D-025). Days not listed are closed. |
+| AlpacaCall | `id`, `called_at` | The shared Alpaca rate limiter's call log (D-057). One row per Alpaca call, from any process. Before each call, under a database lock, the price provider counts rows with `called_at` in the last 60 seconds and waits if there are 180. Rows older than 60 seconds are deleted. |
 
 The stock list is not a table. It is the file `data/sp500.csv` (ticker in Alpaca's symbol format, company name), updated by hand (D-028).
 
@@ -28,6 +29,9 @@ The stock list is not a table. It is the file `data/sp500.csv` (ticker in Alpaca
 There are no user accounts in version one (D-012).
 
 - Prediction: anyone with the link can view it. Users create predictions only through Predict (subject to D-027 limits). Nobody can edit or delete a prediction through the app. Only the worker fills in the start-price and scoring fields (D-039). `requester_ip_hash` is never shown to users.
-- ModelVersion and ModelAccuracy: read by the app; written only by the stand-in registration (milestone 1) and the `train` command (milestone 2).
-- PriceBar and MarketDay: written only by the price provider module; never shown raw beyond the start and end prices of a prediction.
+- ModelVersion and ModelAccuracy: read by the app; written only by the Alembic data migration that registers `stand-in-1` (milestone 1, D-051) and the `train` command (milestone 2).
+- PriceBar and MarketDay: written only by the price provider module; never shown raw beyond the start and end prices of a prediction. MarketDay is refreshed only from the worker process; the web app only reads it (D-052).
+- AlpacaCall: written and read only by the price provider module; never shown to users (D-057).
+
+All tables are created together by the first migration (D-055).
 - "My predictions": a list of prediction IDs kept in the user's browser storage, not on the server (D-037).

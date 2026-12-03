@@ -2,13 +2,13 @@
 
 Goal: a user can pick an S&P 500 stock and an allowed timeframe, press Predict, and get a direction with a confidence percentage and an honest accuracy notice. After the timeframe ends, they see a yes, no or "no change" result on the prediction's own page. The whole loop runs end to end with a stand-in model behind the fixed model interface, so milestone 2 (`logistic-model`) only swaps what's inside the model module (D-030).
 
-Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-049. Read docs/architecture.md, docs/data-model.md and docs/design.md first.
+Rules this feature implements: D-002, D-006 to D-010, D-012, D-017, D-019 to D-022, D-024 to D-031, D-033 to D-057. Read docs/architecture.md, docs/data-model.md and docs/design.md first.
 
 ## Acceptance criteria
 
 Setup and data
 
-1. `docker compose up` starts PostgreSQL, the web process and the worker, and `uv run alembic upgrade head` creates every table in docs/data-model.md (Prediction, ModelVersion, ModelAccuracy, PriceBar, MarketDay).
+1. `docker compose up` starts PostgreSQL, the web process and the worker, and `uv run alembic upgrade head` creates every table in docs/data-model.md (Prediction, ModelVersion, ModelAccuracy, PriceBar, MarketDay, AlpacaCall).
 2. A committed `.env.example` lists every setting named in CLAUDE.md, `.env` is git-ignored, and no key or secret is in the repo.
 3. `data/sp500.csv` holds the S&P 500 tickers (Alpaca symbol format) and company names. At startup the app checks it with one call to Alpaca's asset list and logs a warning (never crashes) for any ticker that isn't tradable. With no Alpaca key set, the check is skipped with a log line and the app still starts (D-028).
 4. A committed script with a fixed seed generates the bar sample in `tests/data/`. Running it twice gives identical output, and the sample contains a weekend gap, a US market holiday, a 13:00 early-close half-day and a few missing minute bars (D-024).

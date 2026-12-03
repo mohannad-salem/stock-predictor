@@ -16,7 +16,7 @@ Read this first in every session. It is the single source of truth for how work 
 
 Details and reasons are in docs/architecture.md.
 
-- Language: Python, managed with uv (D-016)
+- Language: Python 3.12, pinned in `.python-version` and the Dockerfile, managed with uv (D-016, D-054)
 - Web: FastAPI, Jinja2 templates, htmx; no JavaScript framework (D-014)
 - Database: PostgreSQL via SQLAlchemy, Alembic migrations, in every environment (D-015)
 - Price data and market calendar: Alpaca free market-data plan, only through `src/stock_predictor/prices/` (D-010, D-026)
@@ -41,13 +41,14 @@ Each command is on its own line because `&&` doesn't work in Windows PowerShell 
 ## Conventions
 
 - Folders (D-035):
-  - `src/stock_predictor/prices/`: price provider, market calendar, asset list. The only code that talks to Alpaca.
+  - `src/stock_predictor/prices/`: price provider, market calendar, asset list. The only code that talks to Alpaca; a ruff banned-import rule stops any other module importing the Alpaca client (D-056).
+  - `src/stock_predictor/timeframes.py`: the timeframe rules as plain functions (which timeframes are allowed, end time, `result_due_at`), used by the picker, the server re-check on Predict and the end-time calculation (D-050).
   - `src/stock_predictor/model/`: the model module (fixed interface, see docs/architecture.md).
   - `src/stock_predictor/scoring/`: the plain scoring function.
-  - `src/stock_predictor/worker.py`: the worker process (catch-up, then scoring loop).
+  - `src/stock_predictor/worker.py`: the worker process. It alone refreshes the market calendar and runs the startup stock-list check; then catch-up, then the scoring loop (D-052).
   - `src/stock_predictor/web/`: FastAPI app and routes. `src/stock_predictor/templates/`: Jinja2 templates.
   - `src/stock_predictor/static/`: CSS, served at `/static/`. `src/stock_predictor/static/fonts/`: the Latin-only woff2 font files and their licences, served at `/static/fonts/` (D-044, D-045).
-  - `src/stock_predictor/db/`: SQLAlchemy tables and session. `migrations/`: Alembic.
+  - `src/stock_predictor/db/`: SQLAlchemy tables and session. `migrations/`: Alembic. The first migration creates every table in docs/data-model.md (D-055); a data migration inserts `stand-in-1` and its accuracy rows (D-051).
   - `data/sp500.csv`: the stock list (ticker in Alpaca's symbol format, company name).
   - `tests/`: tests. `tests/data/`: the generated bar sample. `scripts/`: the sample generator (fixed seed).
 - Settings come from environment variables only, listed in a committed `.env.example`; `.env` is git-ignored. Names: `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`, `DATABASE_URL`, `RATE_LIMIT_PER_IP_PER_HOUR` (default 30), `RATE_LIMIT_GLOBAL_PER_HOUR` (default 1000), `TRUST_FORWARDED_IP` (default false), `IP_HASH_SALT`.

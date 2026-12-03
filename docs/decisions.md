@@ -10,6 +10,14 @@ When a milestone is finished, the design partner's "milestone close" session mov
 
 ## Rules in force
 
+- D-057: The shared Alpaca rate limiter is stored in PostgreSQL as a call log (the AlpacaCall table, one row per call); before each call, under a database lock, it counts the calls in the last 60 seconds and waits if that reaches 180, so the web and worker processes share one budget. (prediction-loop)
+- D-056: Only `src/stock_predictor/prices/` may import the Alpaca client; a ruff banned-import rule enforces it, with an exception for that folder only (criterion 6). (prediction-loop)
+- D-055: The first migration creates the full schema, every table in docs/data-model.md (all 6 tables), at once. (prediction-loop)
+- D-054: Python 3.12, pinned in `.python-version` and the Dockerfile. (prediction-loop)
+- D-053: Status checks return HTML fragments for htmx: `GET /p/<id>/status` for one prediction, and one request for the whole "Your predictions" list (at most 50 IDs). (prediction-loop)
+- D-052: Only the worker refreshes the market calendar and runs the startup stock-list check; the web app only reads the cached calendar and shows criterion 9's "try again" when it's missing. (prediction-loop)
+- D-051: `stand-in-1` and its accuracy per timeframe are inserted by an Alembic data migration; a test recomputes the accuracy from the generated sample and fails if it differs from the migration. (prediction-loop)
+- D-050: Timeframe rules live in `src/stock_predictor/timeframes.py` as plain functions, used by the picker, the server re-check on Predict and the end-time calculation. (prediction-loop)
 - D-049: A saved prediction ID the server doesn't know is shown once in "Your predictions" as "Not found" ("This prediction isn't on the server any more") and dropped from browser storage on the next page load. (prediction-loop)
 - D-048: The browser remembers the newest 50 prediction IDs for "Your predictions"; making a 51st drops the oldest from the list (its link still works). (prediction-loop)
 - D-047: Pending predictions (on `/p/<id>` and in "Your predictions") re-check their status every 60 seconds while the tab is visible and stop once scored; the check only reads our database, never calls Alpaca, and doesn't count towards the Predict rate limit. (prediction-loop)
@@ -73,6 +81,64 @@ Decision: what Mohannad chose
 Why: his reason, in a sentence or two
 Applies to: which parts of the app this rule covers
 ```
+
+## D-057: Where the shared Alpaca rate limiter lives (2026-12-03)
+Question: how do the web and worker processes share one Alpaca budget under 200 calls a minute (criterion 8)? Answered first as "stored in PostgreSQL"; the design partner then asked how, because that needs a table and D-055 said 5 tables. (planning questions for milestone/prediction-loop)
+Options considered: A a call log table, one row per Alpaca call, counting the last 60 seconds; B a one-row "budget" table (token bucket) that refills over time
+Decision: A, with a limit of 180 calls a minute, fixed in code. A new table, AlpacaCall, gets one row per Alpaca call. Before each call, the price provider takes a database lock, counts the rows from the last 60 seconds, and waits if the count has reached 180. Rows older than that are deleted. Only `prices/` writes this table.
+Why: the easiest to explain and test ("how many calls in the last minute?"), and the table can be looked at when debugging. 180 leaves room under Alpaca's 200 for timing differences between the two processes.
+Applies to: `prices/`, data model (a 6th table, so D-055 now says all 6 tables), criteria 1 and 8, milestone 2's train command (D-023 shares this limit).
+
+## D-056: Enforcing "only prices/ talks to Alpaca" (2026-12-03)
+Question: how is criterion 6 checked, so that no module outside `prices/` imports the Alpaca client? (planning questions for milestone/prediction-loop)
+Options considered: criterion 6 allows "a test or lint check"; Mohannad chose the lint check.
+Decision: a ruff banned-import rule (ruff's `flake8-tidy-imports` banned-api, TID251) bans importing the Alpaca client package, with a per-file exception for `src/stock_predictor/prices/` only.
+Why: it runs in the lint step every change already goes through (`uv run ruff check .`), so a stray import fails straight away, with no extra test to maintain.
+Applies to: ruff settings in `pyproject.toml`, criterion 6, `src/stock_predictor/prices/`.
+
+## D-055: The scaffold creates the full schema (2026-12-03)
+Question: does the first migration create every table, or are tables added by the issue that first needs them? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: the scaffold creates the full schema: all 6 tables in docs/data-model.md (Prediction, ModelVersion, ModelAccuracy, PriceBar, MarketDay, AlpacaCall).
+Amended (2026-12-03, after D-057): was "all 5 tables"; D-057 added AlpacaCall.
+Why: the data model is already settled, and later issues can build in parallel against tables that already exist, without competing migrations.
+Applies to: the scaffold issue, `migrations/`, `src/stock_predictor/db/`, criterion 1.
+
+## D-054: Python version (2026-12-03)
+Question: which Python version? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: Python 3.12, pinned in `.python-version` (which uv reads) and in the Dockerfile.
+Why: one version everywhere: locally, in Docker and in CI.
+Applies to: `.python-version`, Dockerfile, `pyproject.toml`, CI, CLAUDE.md (Stack).
+
+## D-053: Status checks return HTML fragments (2026-12-03)
+Question: what do the 60-second status checks (D-047) call, and what do they get back? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: HTML fragments that htmx swaps into the page. `GET /p/<id>/status` returns the status part of one prediction's page. "Your predictions" uses one request for the whole list, carrying at most 50 IDs (D-048). Both only read the database (D-047).
+Why: fits htmx and server-made pages (D-014): the markup is built once, in Jinja2 templates, with no JavaScript framework.
+Applies to: `web/` routes, templates, `/p/<id>` page, "Your predictions" list.
+
+## D-052: Only the worker refreshes the calendar and checks the stock list (2026-12-03)
+Question: which process refreshes the market calendar (D-026) and runs the startup stock-list check (D-028)? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: only the worker. It refreshes the MarketDay cache and runs the stock-list check when it starts. The web app only reads the cached calendar. If the cache doesn't cover what's needed, it shows criterion 9's "try again" and never calls Alpaca itself.
+Why: one writer for the calendar and one place for startup Alpaca calls, so the web process never calls Alpaca while serving pages.
+Applies to: `worker.py`, `prices/`, `web/`, picker and market readout, criteria 3 and 9.
+Known cost: on a fresh start, the picker shows "try again" until the worker has loaded the calendar for the first time.
+
+## D-051: Registering stand-in-1 (2026-12-03)
+Question: how do `stand-in-1` and its accuracy per timeframe (D-036) get into the database? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: an Alembic data migration inserts the ModelVersion `stand-in-1` (`accuracy_source` = generated_sample) and its 6 ModelAccuracy rows, with the accuracy numbers written into the migration. A test recomputes the accuracy per timeframe from the generated sample and fails if it differs from the numbers in the migration.
+Why: every database gets the stand-in automatically with `uv run alembic upgrade head`, and the test stops the stored numbers drifting from the sample.
+Applies to: `migrations/`, ModelVersion and ModelAccuracy, tests, criterion 17.
+
+## D-050: Where the timeframe rules live (2026-12-03)
+Question: where does the code for which timeframes are allowed, and when they end, live? (planning questions for milestone/prediction-loop)
+Options considered: none offered; Mohannad answered the planning question directly.
+Decision: `src/stock_predictor/timeframes.py`, as plain functions. The picker, the server re-check on Predict (criterion 13) and the end-time calculation (criterion 14) all use them.
+Why: one copy of the rules (D-008, D-020, D-022, D-025, D-041), so what the page offers and what the server accepts can't disagree, and the rules are easy to test on their own.
+Applies to: `timeframes.py`, picker, Predict, end time and `result_due_at`, criteria 11 to 14.
 
 ## D-049: Saved predictions the server doesn't know (2026-12-03)
 Question: what does "Your predictions" do with a saved ID the server can't find (for example after a local database reset)? (design session for prediction-loop)
